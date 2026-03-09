@@ -1,0 +1,5 @@
+{
+  "name": "Sounds Radio App",
+  "description": "A responsive radio player application featuring live streaming status, schedule viewing, and a persistent audio player bar.",
+  "requestFramePermissions": []
+}

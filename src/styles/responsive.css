@@ -1,0 +1,25 @@
+/* Mobile-first utility classes */
+
+.hide-on-mobile {
+  display: none !important;
+}
+
+@media (min-width: 480px) {
+  .hide-on-mobile {
+    display: inherit !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .hide-on-tablet {
+    display: none !important;
+  }
+  
+  /* Adjust safe areas for larger screens if necessary */
+}
+
+@media (min-width: 1024px) {
+  .hide-on-desktop {
+    display: none !important;
+  }
+}

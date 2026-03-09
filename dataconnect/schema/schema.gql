@@ -1,0 +1,51 @@
+type User @table {
+  username: String!
+  email: String!
+  createdAt: Timestamp!
+  bio: String
+  profilePictureUrl: String
+}
+
+type RadioStation @table {
+  name: String!
+  description: String!
+  genre: String!
+  isPublic: Boolean!
+  createdAt: Timestamp!
+  logoUrl: String
+  streamUrl: String
+  user: User!
+}
+
+type Content @table {
+  title: String!
+  fileUrl: String!
+  contentType: String!
+  createdAt: Timestamp!
+  description: String
+  albumArtUrl: String
+  duration: Int
+  user: User!
+  radioStation: RadioStation
+}
+
+type Broadcast @table {
+  startTime: Timestamp!
+  endTime: Timestamp!
+  isLive: Boolean!
+  createdAt: Timestamp!
+  currentContentTitle: String
+  listenersCount: Int
+  radioStation: RadioStation!
+  content: Content
+}
+
+type Interaction @table {
+  interactionType: String!
+  createdAt: Timestamp!
+  message: String
+  referenceId: UUID
+  user: User!
+  broadcast: Broadcast
+  content: Content
+}

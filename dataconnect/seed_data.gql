@@ -1,0 +1,82 @@
+mutation CreateDemoData @transaction {
+  user_insertMany(data: [
+    {
+      id: "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+      username: "radio_host_alpha",
+      email: "alpha@example.com",
+      createdAt: "2023-01-01T10:00:00Z",
+      bio: "Passionate about sound waves and good vibes."
+    },
+    {
+      id: "f1e2d3c4-b5a6-0987-6543-210fedcba987",
+      username: "listener_beta",
+      email: "beta@example.com",
+      createdAt: "2023-01-05T11:30:00Z",
+      bio: "Loves discovering new music and podcasts."
+    }
+  ])
+  radioStation_insertMany(data: [
+    {
+      id: "11223344-5566-7788-9900-aabbccddeeff",
+      name: "GrooveFM",
+      description: "Your daily dose of fresh beats and insightful talks.",
+      genre: "Electronic",
+      isPublic: true,
+      createdAt: "2023-01-02T09:00:00Z",
+      userId: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
+    },
+    {
+      id: "aabbccdd-eeff-1122-3344-556677889900",
+      name: "TalkWaves",
+      description: "Engaging discussions on a variety of topics.",
+      genre: "Talk Radio",
+      isPublic: true,
+      createdAt: "2023-01-03T14:00:00Z",
+      userId: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
+    }
+  ])
+  content_insertMany(data: [
+    {
+      id: "deadbeef-cafe-0101-0202-030304050607",
+      title: "Morning Chillout",
+      fileUrl: "https://example.com/morning_chillout.mp3",
+      contentType: "Music",
+      createdAt: "2023-01-06T08:00:00Z",
+      duration: 3600,
+      userId: "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+      radioStationId: "11223344-5566-7788-9900-aabbccddeeff"
+    },
+    {
+      id: "87654321-fedc-ba98-7654-3210fedcba98",
+      title: "Tech Trends Today",
+      fileUrl: "https://example.com/tech_trends.mp3",
+      contentType: "Podcast",
+      createdAt: "2023-01-07T12:00:00Z",
+      duration: 1800,
+      userId: "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+      radioStationId: "aabbccdd-eeff-1122-3344-556677889900"
+    }
+  ])
+  broadcast_insertMany(data: [
+    {
+      startTime: "2023-01-08T07:00:00Z",
+      endTime: "2023-01-08T08:00:00Z",
+      isLive: false,
+      createdAt: "2023-01-07T23:00:00Z",
+      currentContentTitle: "Morning Chillout",
+      listenersCount: 50,
+      radioStationId: "11223344-5566-7788-9900-aabbccddeeff",
+      contentId: "deadbeef-cafe-0101-0202-030304050607"
+    },
+    {
+      startTime: "2023-01-08T13:00:00Z",
+      endTime: "2023-01-08T13:30:00Z",
+      isLive: true,
+      createdAt: "2023-01-08T12:55:00Z",
+      currentContentTitle: "Tech Trends Today (Live)",
+      listenersCount: 120,
+      radioStationId: "aabbccdd-eeff-1122-3344-556677889900",
+      contentId: "87654321-fedc-ba98-7654-3210fedcba98"
+    }
+  ])
+}

@@ -1,0 +1,54 @@
+query ListPublicRadioStations @auth(level: PUBLIC, insecureReason: "This operation is safe to expose to the public") {
+  radioStations(where: {isPublic: {eq: true}}) {
+    id
+    name
+    description
+    genre
+    streamUrl
+    logoUrl
+    user {
+      username
+    }
+  }
+}
+
+query GetMyContent($userId: UUID!) @auth(level: USER, insecureReason: "This operation is safe to expose to all logged in users.") {
+  contents(where: {userId: {eq: $userId}}) {
+    id
+    title
+    fileUrl
+    contentType
+    duration
+    user {
+      username
+    }
+    radioStation {
+      name
+    }
+  }
+}
+
+mutation CreateNewRadioStation($name: String!, $description: String!, $genre: String!, $isPublic: Boolean!, $streamUrl: String!, $logoUrl: String) @auth(level: USER) {
+  radioStation_insert(data: {
+    name: $name,
+    description: $description,
+    genre: $genre,
+    isPublic: $isPublic,
+    streamUrl: $streamUrl,
+    logoUrl: $logoUrl,
+    userId_expr: "auth.uid"
+  }) {
+    id
+  }
+}
+
+mutation RecordContentInteraction($contentId: UUID!, $interactionType: String!, $message: String) @auth(level: USER) {
+  interaction_insert(data: {
+    contentId: $contentId,
+    interactionType: $interactionType,
+    message: $message,
+    userId_expr: "auth.uid"
+  }) {
+    id
+  }
+}

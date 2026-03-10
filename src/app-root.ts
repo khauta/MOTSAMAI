@@ -8,10 +8,13 @@ import './components/live-player';
 import './components/up-next';
 import './components/sticky-player';
 import './components/resume-prompt';
-import './components/schedule-page';
+import './components/schedule-overlay';
 import './components/live-feed';
 import './components/local-importer';
 import './components/app-shell';
+import './components/app-shell';
+import './components/pwa-install-prompt';
+import './components/search-overlay';
 
 @customElement('app-root')
 export class AppRoot extends LitElement {
@@ -22,6 +25,7 @@ export class AppRoot extends LitElement {
   @state() private resumeState: PlaybackState | null = null;
   @state() private isScheduleOpen = false;
   @state() private volume = 1;
+  @state() private isSearchOpen = false;
 
   @state() private audioContext: AudioContext | null = null;
   @state() private analyser: AnalyserNode | null = null;
@@ -327,10 +331,46 @@ export class AppRoot extends LitElement {
     this.isScheduleOpen = false;
   }
 
+  // Search Logic
+  private _openSearch = () => {
+    const searchOverlay = this.shadowRoot?.querySelector('search-overlay') as any;
+    if (searchOverlay) {
+        searchOverlay.open();
+    }
+  }
+
+  private _handleSearchRouteSelection(e: CustomEvent) {
+      const action = e.detail.action;
+      if (action === 'schedule') {
+          this._openSchedule();
+      } else if (action === 'local') {
+          this._handleFileSelect();
+      } else if (action === 'radio') {
+          this.isScheduleOpen = false; // "Go back" to dashboard basically
+      }
+  }
+
+  private _handleSearchPlayHistory() {
+      // Re-use logic to attempt history playback directly if available
+      if (this.resumeState) {
+          this._handleResumePlayback();
+      } else {
+          // If no state actively waiting into resumeState memory, 
+          // but localStorage knows, we could force-fetch playback state.
+          // For now, this triggers the general resume logic.
+          getPlaybackState().then(state => {
+              if (state) {
+                  this.resumeState = state;
+                  this._handleResumePlayback();
+              }
+          });
+      }
+  }
+
   render() {
     return html`
-      <app-shell>
-        <header-component slot="header"></header-component>
+      <app-shell @open-search=${this._openSearch}>
+        <header-component slot="header" @open-search=${this._openSearch}></header-component>
         <div slot="navigation" style="display: flex; flex-direction: column; gap: 16px;">
           <h3 style="margin-top:0;">Menu</h3>
           <a href="#" style="text-decoration:none; color:inherit; padding: 8px 0; border-bottom: 1px solid #eee;">📻 Live Radio</a>
@@ -373,19 +413,12 @@ export class AppRoot extends LitElement {
           @open-schedule=${this._openSchedule}
         ></sticky-player>
 
-        <schedule-page
-            .show=${this.currentShow}
+        <schedule-overlay
             .isOpen=${this.isScheduleOpen}
             .isPlaying=${this.isPlaying}
-            .currentTime=${this.currentTime}
-            .duration=${this.duration}
-            .volume=${this.volume}
-            .isVideo=${this.currentShow?.mediaType === 'video'}
-            @close=${this._closeSchedule}
+            @close-schedule=${this._closeSchedule}
             @toggle-play=${this._togglePlay}
-            @seek=${this._handleSeek}
-            @set-volume=${this._handleVolume}
-        ></schedule-page>
+        ></schedule-overlay>
 
         ${this.resumeState
         ? html`<resume-prompt 
@@ -396,6 +429,13 @@ export class AppRoot extends LitElement {
                ></resume-prompt>`
         : null
       }
+
+        <pwa-install-prompt></pwa-install-prompt>
+
+        <search-overlay 
+            @route-selected=${this._handleSearchRouteSelection}
+            @play-history=${this._handleSearchPlayHistory}
+        ></search-overlay>
       </app-shell>
     `;
   }

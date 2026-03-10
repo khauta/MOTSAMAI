@@ -1,4 +1,4 @@
-import { LitElement, html } from 'lit';
+import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 
 @customElement('resume-prompt')
@@ -6,9 +6,89 @@ export class ResumePrompt extends LitElement {
     @property({ type: String }) showTitle = '';
     @property({ type: Number }) timestamp = 0;
 
-    createRenderRoot() {
-        return this;
-    }
+    static styles = css`
+        :host {
+            display: block;
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            padding: var(--spacing-md);
+        }
+
+        .modal {
+            background-color: var(--surface-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-2xl);
+            padding: var(--spacing-xl);
+            max-width: 384px; /* max-w-sm */
+            width: 100%;
+            animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        h3 {
+            font-size: var(--font-size-xl);
+            font-weight: bold;
+            color: var(--text-dark);
+            margin: 0 0 var(--spacing-sm) 0;
+        }
+
+        p {
+            color: var(--text-gray);
+            margin: 0 0 var(--spacing-xl) 0;
+            line-height: 1.5;
+        }
+
+        .show-title {
+            font-weight: bold;
+            color: var(--text-dark);
+        }
+
+        .actions {
+            display: flex;
+            gap: var(--spacing-md);
+        }
+
+        button {
+            flex: 1;
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-radius: var(--radius-sm);
+            font-weight: bold;
+            font-size: var(--font-size-base);
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .btn-dismiss {
+            background-color: transparent;
+            color: var(--text-gray);
+        }
+        .btn-dismiss:hover {
+            background-color: rgba(0,0,0,0.05); /* hover:bg-gray-100 */
+        }
+
+        .btn-resume {
+            background-color: var(--brand-orange);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+        .btn-resume:hover {
+            background-color: #e03e00; /* Darker orange */
+        }
+    `;
 
     private _handleResume() {
         this.dispatchEvent(new CustomEvent('resume', {
@@ -28,25 +108,19 @@ export class ResumePrompt extends LitElement {
         if (!this.showTitle) return html``;
 
         return html`
-      <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-xl shadow-2xl p-6 max-w-sm w-full animate-in fade-in zoom-in duration-200">
-          <h3 class="text-xl font-bold text-black mb-2">Resume Playback?</h3>
-          <p class="text-gray-600 mb-6">
-            You were listening to <span class="font-bold text-black">"${this.showTitle}"</span>. 
+      <div class="overlay">
+        <div class="modal">
+          <h3>Resume Playback?</h3>
+          <p>
+            You were listening to <span class="show-title">"${this.showTitle}"</span>. 
             Would you like to pick up where you left off?
           </p>
           
-          <div class="flex gap-3">
-            <button
-              @click=${this._handleDismiss}
-              class="flex-1 px-4 py-2 text-gray-600 font-bold hover:bg-gray-100 rounded-lg transition-colors"
-            >
+          <div class="actions">
+            <button @click=${this._handleDismiss} class="btn-dismiss">
               No, Thanks
             </button>
-            <button
-              @click=${this._handleResume}
-              class="flex-1 px-4 py-2 bg-[#ff4500] text-white font-bold hover:bg-[#e03e00] rounded-lg transition-colors shadow-sm"
-            >
+            <button @click=${this._handleResume} class="btn-resume">
               Resume
             </button>
           </div>

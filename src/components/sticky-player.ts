@@ -1,4 +1,4 @@
-import { LitElement, html } from 'lit';
+import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { Pause, Play } from 'lucide/dist/esm/lucide/src/lucide';
 import { renderIcon } from '../utils/lucide-icon';
@@ -11,9 +11,94 @@ export class StickyPlayer extends LitElement {
   @property({ type: Number }) currentTime = 0;
   @property({ type: Number }) duration = 0;
 
-  createRenderRoot() {
-    return this;
-  }
+  static styles = css`
+    :host {
+      display: block;
+      width: 100%;
+    }
+    footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background-color: var(--surface-color);
+      box-shadow: 0 -4px 6px -1px rgba(0,0,0,0.1);
+      z-index: 50;
+      border-top: 2px solid var(--border-light);
+    }
+    
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 2px;
+      background-color: #e5e7eb; /* gray-200 */
+      cursor: pointer;
+      transition: height 0.2s;
+    }
+    .progress-track:hover {
+      height: 4px;
+    }
+    
+    .progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background-color: var(--brand-orange);
+      transition: width 0.1s linear;
+    }
+
+    .player-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--spacing-sm) var(--spacing-md);
+      cursor: pointer;
+    }
+
+    .track-info {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      max-width: 70%;
+    }
+
+    .track-title {
+      font-weight: bold;
+      font-size: var(--font-size-sm);
+      color: var(--text-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-desc {
+      font-size: 10px; /* xs equivalent */
+      color: var(--text-gray);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .play-btn {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 2px solid var(--text-dark);
+      color: var(--text-dark);
+      background-color: transparent;
+      transition: background-color 0.2s;
+      flex-shrink: 0;
+      cursor: pointer;
+      z-index: 10;
+    }
+    .play-btn:hover {
+      background-color: rgba(0,0,0,0.05); /* hover:bg-gray-100 */
+    }
+  `;
 
   private _togglePlay() {
     this.dispatchEvent(new CustomEvent('toggle-play', {
@@ -52,42 +137,24 @@ export class StickyPlayer extends LitElement {
     const progressPercent = this.duration > 0 ? (this.currentTime / this.duration) * 100 : 0;
 
     return html`
-      <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] z-40">
-        <!-- Progress Bar Line -->
-        <div 
-          class="w-full h-1 bg-gray-200 cursor-pointer hover:h-2 transition-all group"
-          @click=${this._handleSeek}
-        >
-          <div 
-            class="h-full bg-[#ff4500] relative transition-all duration-100 ease-linear"
-            style="width: ${progressPercent}%"
-          >
-              <div class="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-[#ff4500] rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          </div>
+      <footer data-purpose="sticky-player">
+        <!-- Progress Bar at the top of the footer -->
+        <div class="progress-track" @click=${this._handleSeek}>
+          <div class="progress-fill" style="width: ${progressPercent}%;"></div>
         </div>
-
-        <div class="flex items-center justify-between px-4 py-3 h-20" @click=${this._openSchedule}>
-          <div class="flex flex-col justify-center overflow-hidden mr-4 cursor-pointer">
-            <span class="font-bold text-black truncate text-base">
-              ${this.show.title}
-            </span>
-            <span class="text-sm text-gray-600 truncate">
-              ${this.show.description}
-            </span>
+        <!-- Player Controls Content -->
+        <div class="player-controls" @click=${this._openSchedule}>
+          <!-- Track Info Mini -->
+          <div class="track-info">
+            <span class="track-title">${this.show.title}</span>
+            <span class="track-desc">${this.show.description}</span>
           </div>
-
-          <button 
-            @click=${this._togglePlay}
-            class="flex-shrink-0 w-12 h-12 flex items-center justify-center border-2 border-black rounded-full hover:bg-gray-50 transition-colors"
-            aria-label="${this.isPlaying ? "Pause" : "Play"}"
-          >
-            ${this.isPlaying
-        ? renderIcon(Pause, 'w-6 h-6 fill-black')
-        : renderIcon(Play, 'w-6 h-6 fill-black translate-x-0.5')
-      }
+          <!-- Mini Play/Pause Button -->
+          <button @click=${this._togglePlay} aria-label="Play/Pause" class="play-btn">
+            ${this.isPlaying ? renderIcon(Pause, 'w-4 h-4 fill-current') : renderIcon(Play, 'w-4 h-4 fill-current translate-x-0.5')}
           </button>
         </div>
-      </div>
+      </footer>
     `;
   }
 }

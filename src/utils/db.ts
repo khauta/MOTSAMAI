@@ -1,3 +1,5 @@
+import { openDB as idbOpen, IDBPDatabase } from 'idb';
+
 const DB_NAME = 'sounds-radio-db';
 const DB_VERSION = 1;
 const STORE_NAME = 'playback-state';
@@ -10,54 +12,52 @@ export interface PlaybackState {
     timestamp: number;
 }
 
-export const openDB = (): Promise<IDBDatabase> => {
-    return new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
-
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => resolve(request.result);
-
-        request.onupgradeneeded = (event) => {
-            const db = (event.target as IDBOpenDBRequest).result;
+export const openDB = async (): Promise<IDBPDatabase> => {
+    return idbOpen(DB_NAME, DB_VERSION, {
+        upgrade(db) {
             if (!db.objectStoreNames.contains(STORE_NAME)) {
                 db.createObjectStore(STORE_NAME);
             }
-        };
+        },
     });
 };
 
 export const savePlaybackState = async (state: Omit<PlaybackState, 'timestamp'>) => {
-    const db = await openDB();
-    return new Promise<void>((resolve, reject) => {
-        const transaction = db.transaction(STORE_NAME, 'readwrite');
-        const store = transaction.objectStore(STORE_NAME);
-        const request = store.put({ ...state, timestamp: Date.now() }, 'current');
+    const fullState = { ...state, timestamp: Date.now() };
+    
+    // Sync to localStorage for immediate UI recovery
+    try {
+        const syncState = {
+            currentTime: fullState.currentTime,
+            show: fullState.show,
+            timestamp: fullState.timestamp
+        };
+        localStorage.setItem('sounds-radio-last-played', JSON.stringify(syncState));
+    } catch (e) {
+        console.warn('Failed to sync playback state to localStorage', e);
+    }
 
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => resolve();
-    });
+    const db = await openDB();
+    await db.put(STORE_NAME, fullState, 'current');
 };
 
 export const getPlaybackState = async (): Promise<PlaybackState | undefined> => {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-        const transaction = db.transaction(STORE_NAME, 'readonly');
-        const store = transaction.objectStore(STORE_NAME);
-        const request = store.get('current');
+    let localState: PlaybackState | undefined;
+    try {
+        const localRaw = localStorage.getItem('sounds-radio-last-played');
+        if (localRaw) {
+            localState = JSON.parse(localRaw);
+        }
+    } catch(e) {}
 
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => resolve(request.result);
-    });
+    const db = await openDB();
+    const idbState = await db.get(STORE_NAME, 'current');
+    
+    return idbState || localState;
 };
 
 export const clearPlaybackState = async () => {
+    localStorage.removeItem('sounds-radio-last-played');
     const db = await openDB();
-    return new Promise<void>((resolve, reject) => {
-        const transaction = db.transaction(STORE_NAME, 'readwrite');
-        const store = transaction.objectStore(STORE_NAME);
-        const request = store.delete('current');
-
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => resolve();
-    });
+    await db.delete(STORE_NAME, 'current');
 };

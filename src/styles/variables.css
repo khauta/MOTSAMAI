@@ -72,13 +72,46 @@
   --overlay-light: rgba(41, 29, 22, 0.7);
   --transition-smooth: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   --transition-fast: all 0.2s ease-in-out;
+
+  /* Platform */
+  --page-x: 16px;
+  --ink: #1c0e04;            /* text on the orange */
+  --focus: #ffd29a;
+  --live: #35d0c3;           /* on air */
+  --header-h: 60px;
+  --nav-h: 48px;
+  --player-h: 0px;           /* set by app-root while something is loaded */
+
+  /* Names used by the earlier components, which had no value */
+  --background-color: var(--surface-container-low);
+  --surface-variant: var(--surface-container-highest);
+  --text-color: var(--on-surface);
+  --text-dark: var(--on-surface);
+  --text-gray: var(--on-surface-variant);
+  --border-light: var(--outline-variant);
+  --brand-blue: var(--secondary-container);
+  --font-size-sm: 14px;
+  --font-size-base: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 20px;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, .3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, .3);
+  --shadow-lg: 0 10px 28px rgba(0, 0, 0, .35);
+  --shadow-xl: 0 16px 40px rgba(0, 0, 0, .45);
+  --shadow-2xl: 0 24px 60px rgba(0, 0, 0, .5);
 }
 
-/* Dark/Midnight Environment by Default */
-@media (prefers-color-scheme: light) {
-  :root {
-    /* Motsamai remains dark for visual intensity, but can be customized if needed */
-  }
+@media (min-width: 760px) { :root { --page-x: 28px; } }
+@media (max-width: 899px) { :root { --nav-h: 0px; } }
+
+/* Themes chosen in Settings */
+:root[data-theme='oled'] {
+  --surface-color: #000; --surface-dim: #000; --surface-container-lowest: #000; --surface-container-low: #120c08;
+  --surface-container: #18100b; --surface-container-high: #231913; --surface-container-highest: #30241c;
+}
+:root[data-theme='sunset'] {
+  --surface-color: #33140f; --surface-dim: #33140f; --surface-container-lowest: #240c09; --surface-container-low: #421c14;
+  --surface-container: #4b2118; --surface-container-high: #5a2a1e; --surface-container-highest: #6b3526; --outline-variant: #7d4533;
 }
 
 

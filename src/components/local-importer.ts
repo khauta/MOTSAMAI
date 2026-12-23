@@ -1,7 +1,7 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
-import { FFmpeg } from '@ffmpeg/ffmpeg';
-import { fetchFile } from '@ffmpeg/util';
+import type { FFmpeg } from '@ffmpeg/ffmpeg';
+import { toast } from '../platform/toast';
 
 @customElement('local-importer')
 export class LocalImporter extends LitElement {
@@ -39,16 +39,15 @@ export class LocalImporter extends LitElement {
     }
   `;
 
-  async connectedCallback() {
-    super.connectedCallback();
-    this.ffmpeg = new FFmpeg();
-    try {
-      await this.ffmpeg.load();
-      console.log('FFmpeg loaded');
-    } catch (e) {
-      console.error('Failed to load FFmpeg', e);
-      this.status = 'Failed to load transcoding engine (SharedArrayBuffer support required)';
+  /** The converter is large, so it is fetched only when a WMA file needs it. */
+  private async engine(): Promise<FFmpeg> {
+    if (!this.ffmpeg) {
+      const { FFmpeg } = await import('@ffmpeg/ffmpeg');
+      const engine = new FFmpeg();
+      await engine.load();
+      this.ffmpeg = engine;
     }
+    return this.ffmpeg;
   }
 
   async openFile() {
@@ -58,7 +57,7 @@ export class LocalImporter extends LitElement {
         // @ts-ignore
         const [handle] = await window.showOpenFilePicker({
           types: [{
-            description: 'Audio Files',
+            description: 'Audio and video',
             accept: {
               'audio/*': ['.mp3', '.wav', '.ogg', '.wma'],
               'video/*': ['.mp4', '.webm']
@@ -68,7 +67,6 @@ export class LocalImporter extends LitElement {
         });
 
         const file = await handle.getFile();
-        console.log('LocalImporter: Got file handle', handle);
         this.file = file;
         this.status = `Selected: ${this.file?.name}`;
 
@@ -76,8 +74,7 @@ export class LocalImporter extends LitElement {
           await this.transcode(this.file, handle);
         } else {
           this.audioSrc = URL.createObjectURL(this.file!);
-          console.log('LocalImporter: Emitting file loaded with handle');
-          this._emitFileLoaded(this.audioSrc, this.file!.name, this.file!.type, handle, this.file);
+            this._emitFileLoaded(this.audioSrc, this.file!.name, this.file!.type, handle, this.file);
         }
 
       } else {
@@ -108,15 +105,15 @@ export class LocalImporter extends LitElement {
   }
 
   async transcode(file: File, handle: any | null = null) {
-    if (!this.ffmpeg) return;
-
     this.isTranscoding = true;
     this.status = 'Transcoding WMA to MP3...';
 
     try {
-      await this.ffmpeg.writeFile('input.wma', await fetchFile(file));
-      await this.ffmpeg.exec(['-i', 'input.wma', 'output.mp3']);
-      const data = await this.ffmpeg.readFile('output.mp3');
+      toast('Converting this file. It can take a minute.');
+      const ffmpeg = await this.engine();
+      await ffmpeg.writeFile('input.wma', new Uint8Array(await file.arrayBuffer()));
+      await ffmpeg.exec(['-i', 'input.wma', 'output.mp3']);
+      const data = await ffmpeg.readFile('output.mp3');
 
       const blob = new Blob([data as any], { type: 'audio/mp3' });
       this.audioSrc = URL.createObjectURL(blob);
@@ -129,6 +126,7 @@ export class LocalImporter extends LitElement {
     } catch (e) {
       console.error('Transcoding failed', e);
       this.status = 'Transcoding failed';
+      toast('That file could not be converted.', 'error');
     } finally {
       this.isTranscoding = false;
     }
@@ -145,7 +143,7 @@ export class LocalImporter extends LitElement {
   render() {
     return html`
       <div>
-        <input type="file" id="fileInput" accept="audio/*, .wma" @change=${this.handleFileChange}>
+        <input type="file" id="fileInput" accept="audio/*,video/*,.wma" @change=${this.handleFileChange}>
         <label for="fileInput">Click to select a local file (WMA supported)</label>
       </div>
       ${this.status ? html`<div class="status">${this.status}</div>` : ''}

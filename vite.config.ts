@@ -10,26 +10,23 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         manifest: {
-          name: 'Sounds Radio App',
-          short_name: 'Sounds Radio',
-          description: 'Mobile-first PWA for Sounds Radio',
-          theme_color: '#6200ee',
-          background_color: '#ffffff',
+          name: 'Motsamai',
+          short_name: 'Motsamai',
+          description: 'News, sport, sound and film for Lesotho',
+          theme_color: '#1c110a',
+          background_color: '#1c110a',
           display: 'standalone',
-          orientation: 'portrait-primary',
+          orientation: 'any',
           scope: '/',
           icons: [
-            { src: '/src/assets/images/edited-photo.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-            { src: '/src/assets/images/edited-photo.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-            { src: '/src/assets/images/edited-photo.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' }
-          ],
-          screenshots: [
-            { src: 'screenshot-mobile.png', sizes: '540x720', type: 'image/png', form_factor: 'narrow' },
-            { src: 'screenshot-desktop.png', sizes: '1280x720', type: 'image/png', form_factor: 'wide' }
+            { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+            { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' }
           ]
         },
         workbox: {
-          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MiB
+          // Only the shell is stored on first visit. Modules are cached when opened, to respect people's data.
+          globPatterns: ['index.html', 'assets/index-*.{js,css}', 'icon.svg'],
+          navigateFallback: '/index.html',
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -58,6 +55,11 @@ export default defineConfig(({ mode }) => {
                   statuses: [0, 200]
                 }
               }
+            },
+            {
+              urlPattern: /\/assets\/.*\.(?:js|css)$/i,
+              handler: 'CacheFirst',
+              options: { cacheName: 'module-cache', expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30 } }
             },
             {
               urlPattern: /.*\.(?:png|jpg|jpeg|svg|gif|webp)/i,

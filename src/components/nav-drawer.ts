@@ -14,7 +14,7 @@ export class NavDrawer extends LitElement {
       position: fixed;
       inset: 0;
       background: rgba(0,0,0,0.5);
-      z-index: 40;
+      z-index: 90;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.3s ease;
@@ -32,9 +32,11 @@ export class NavDrawer extends LitElement {
       left: 0;
       width: 280px;
       background: var(--surface-color, #fff);
-      z-index: 50;
+      z-index: 91;
       transform: translateX(-100%);
-      transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+      transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1), visibility 0.3s;
+      visibility: hidden;
+      box-sizing: border-box;
       box-shadow: var(--shadow-lg);
       padding: var(--spacing-md);
       /* Use safe area for top if necessary, but app-shell manages it usually */
@@ -42,6 +44,7 @@ export class NavDrawer extends LitElement {
 
     .drawer-panel.open {
       transform: translateX(0);
+      visibility: visible;
     }
 
     @media (min-width: 768px) {

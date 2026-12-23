@@ -1,196 +1,71 @@
-import { LitElement, html, css } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
-import { Pause, Play, SkipBack, SkipForward } from 'lucide/dist/esm/lucide/src/lucide';
-import { renderIcon } from '../utils/lucide-icon';
-import { RadioShow } from '../types';
+import { html, css, nothing } from 'lit';
+import { customElement, state } from 'lit/decorators.js';
+import { MsElement, base, clock } from '../ui';
+import { itemHref } from '../platform/modules';
+import { router } from '../platform/router';
+import { content } from '../platform/content/repository';
+import { onNow } from '../platform/schedule';
+import { playbackService } from '../services/playback.service';
 
+const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
+
+/** The player that follows people around the platform. */
 @customElement('sticky-player')
-export class StickyPlayer extends LitElement {
-  @property({ type: Object }) show?: RadioShow;
-  @property({ type: Boolean }) isPlaying = false;
-  @property({ type: Number }) currentTime = 0;
-  @property({ type: Number }) duration = 0;
+export class StickyPlayer extends MsElement {
+  @state() private s = playbackService.getState();
 
-  static styles = css`
-    :host {
-      display: block;
-      width: 100%;
-    }
-    footer {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      background-color: var(--surface-color);
-      box-shadow: 0 -4px 6px -1px rgba(0,0,0,0.1);
-      z-index: 50;
-      border-top: 2px solid var(--border-light);
-    }
-    
-    .progress-track {
-      position: relative;
-      width: 100%;
-      height: 2px;
-      background-color: #e5e7eb; /* gray-200 */
-      cursor: pointer;
-      transition: height 0.2s;
-    }
-    .progress-track:hover {
-      height: 4px;
-    }
-    
-    .progress-fill {
-      position: absolute;
-      top: 0;
-      left: 0;
-      height: 100%;
-      background-color: var(--brand-orange);
-      transition: width 0.1s linear;
-    }
+  static styles = [base, css`
+    footer { position: fixed; z-index: 54; inset: auto 0 0; background: var(--surface-container-high); box-shadow: 0 -6px 24px rgba(0, 0, 0, .35); }
+    @media (max-width: 899px) { footer { bottom: calc(59px + env(safe-area-inset-bottom)); } :host([kids]) footer { bottom: 0; } }
+    .in { display: flex; align-items: center; gap: 14px; height: 72px; padding: 0 var(--page-x); }
+    .what { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    ms-art { width: 48px; height: 48px; border-radius: var(--radius-md); flex: none; }
+    .what div { min-width: 0; }
+    .what strong, .what span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .what strong { font-family: var(--font-display); font-size: 16px; }
+    .what span { font-size: 14px; color: var(--on-surface-variant); }
+    a:hover strong { text-decoration: underline; }
+    button { border: 0; background: none; width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+    button:hover { background: var(--surface-container-highest); }
+    .play { background: var(--primary-container); color: var(--ink); width: 50px; height: 50px; font-size: 18px; }
+    .play:hover { background: var(--primary-color); }
+    input[type=range] { position: absolute; inset: -9px 0 auto; width: 100%; height: 18px; margin: 0; appearance: none; background: none; cursor: pointer; }
+    input[type=range]::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(90deg, var(--primary-container) var(--p), var(--outline-variant) var(--p)); }
+    input[type=range]::-moz-range-track { height: 5px; background: linear-gradient(90deg, var(--primary-container) var(--p), var(--outline-variant) var(--p)); }
+    input[type=range]::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; margin-top: -5px; border-radius: 50%; background: var(--primary-container); }
+    input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border: 0; border-radius: 50%; background: var(--primary-container); }
+    @media (max-width: 640px) { .wide { display: none; } .in { gap: 6px; height: 64px; } }
+  `];
 
-    .player-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: var(--spacing-sm) var(--spacing-md);
-      cursor: pointer;
-    }
-
-    .track-info {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      max-width: 70%;
-    }
-
-    .track-title {
-      font-weight: bold;
-      font-size: var(--font-size-sm);
-      color: var(--text-dark);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .track-desc {
-      font-size: 10px; /* xs equivalent */
-      color: var(--text-gray);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .play-btn {
-      width: 40px;
-      height: 40px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 50%;
-      border: 2px solid var(--text-dark);
-      color: var(--text-dark);
-      background-color: transparent;
-      transition: background-color 0.2s;
-      flex-shrink: 0;
-      cursor: pointer;
-      z-index: 10;
-    }
-    .play-btn:hover {
-      background-color: rgba(0,0,0,0.05); /* hover:bg-gray-100 */
-    }
-
-    .skip-btn {
-      background: none;
-      border: none;
-      color: var(--text-gray);
-      cursor: pointer;
-      padding: var(--spacing-xs);
-      z-index: 10;
-      transition: color 0.2s;
-    }
-    .skip-btn:hover {
-      color: var(--text-dark);
-    }
-    .controls-group {
-      display: flex;
-      align-items: center;
-      gap: var(--spacing-sm);
-    }
-  `;
-
-  private _togglePlay() {
-    this.dispatchEvent(new CustomEvent('toggle-play', {
-      bubbles: true,
-      composed: true
-    }));
-  }
-
-  private _handleSeek(e: MouseEvent) {
-    const progressBar = e.currentTarget as HTMLElement;
-    const rect = progressBar.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const percentage = Math.max(0, Math.min(1, x / rect.width));
-    const seekTime = percentage * (this.duration || 1);
-
-    this.dispatchEvent(new CustomEvent('seek', {
-      detail: { time: seekTime },
-      bubbles: true,
-      composed: true
-    }));
-  }
-
-  private _openSchedule(e: Event) {
-    // Prevent opening if clicking buttons
-    if ((e.target as HTMLElement).closest('button')) return;
-
-    this.dispatchEvent(new CustomEvent('open-schedule', {
-      bubbles: true,
-      composed: true
-    }));
-  }
-
-  private _skipTime(seconds: number, e: Event) {
-    e.stopPropagation();
-    const newTime = Math.max(0, Math.min(this.duration || Infinity, this.currentTime + seconds));
-    this.dispatchEvent(new CustomEvent('seek', {
-      detail: { time: newTime },
-      bubbles: true,
-      composed: true
-    }));
+  protected onConnect() {
+    return [playbackService.subscribe((s) => (this.s = s)), router.subscribe(() => this.requestUpdate())];
   }
 
   render() {
-    if (!this.show) return html``;
-
-    const progressPercent = this.duration > 0 ? (this.currentTime / this.duration) * 100 : 0;
-
+    const { show, currentTime, duration, isPlaying, speed } = this.s;
+    if (!show) return nothing;
+    const item = content.get(show.id);
+    const now = show.isLive ? onNow(show.id).now : undefined;
+    const p = duration > 0 && isFinite(duration) ? (currentTime / duration) * 100 : 0;
+    const href = item ? itemHref(item) : '/device';
     return html`
-      <footer data-purpose="sticky-player">
-        <!-- Progress Bar at the top of the footer -->
-        <div class="progress-track" @click=${this._handleSeek}>
-          <div class="progress-fill" style="width: ${progressPercent}%;"></div>
+      <footer aria-label=${this.t('Player', 'Sebapali')}>
+        ${show.isLive ? nothing : html`<input type="range" min="0" max=${duration || 1} step="1" .value=${String(currentTime)} style="--p:${p}%"
+          aria-label=${this.t('Position', 'Sebaka')} aria-valuetext="${clock(currentTime)} / ${clock(duration)}"
+          @input=${(e: Event) => playbackService.seek(Number((e.target as HTMLInputElement).value))} />`}
+        <div class="in">
+          <a class="what" href=${href}>
+            <ms-art .seed=${item?.series ?? show.id} .src=${item?.image ?? ''}></ms-art>
+            <div><strong>${item ? this.t(item.title) : show.title}</strong><span>${now ? this.t(now.title) : show.presenters || show.description}</span></div>
+          </a>
+          ${show.isLive ? html`<span class="live">${this.t('Live', 'E phelang')}</span>` : html`
+            <span class="num small muted wide">${clock(currentTime)} / ${clock(duration)}</span>
+            <button class="wide" aria-label=${this.t('Speed', 'Lebelo')} @click=${() => playbackService.setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}>${speed}×</button>
+            <button class="wide" aria-label=${this.t('Back 15 seconds', 'Morao metsotsoana e 15')} @click=${() => playbackService.skip(-15)}><ms-icon name="back"></ms-icon></button>`}
+          <button class="play" aria-label=${isPlaying ? this.t('Pause', 'Emisa') : this.t('Play', 'Bapala')} @click=${() => playbackService.togglePlay()}><ms-icon name=${isPlaying ? 'pause' : 'play'} fill></ms-icon></button>
+          ${show.isLive ? nothing : html`<button aria-label=${this.t('Forward 15 seconds', 'Pele metsotsoana e 15')} @click=${() => playbackService.skip(15)}><ms-icon name="forward"></ms-icon></button>`}
+          <button aria-label=${this.t('Close player', 'Koala')} @click=${() => playbackService.stop()}><ms-icon name="close"></ms-icon></button>
         </div>
-        <!-- Player Controls Content -->
-        <div class="player-controls" @click=${this._openSchedule}>
-          <!-- Track Info Mini -->
-          <div class="track-info">
-            <span class="track-title">${this.show.title}</span>
-            <span class="track-desc">${this.show.description}</span>
-          </div>
-          <!-- Mini Play/Pause Button -->
-          <div class="controls-group">
-              <button @click=${(e: Event) => this._skipTime(-15, e)} aria-label="Skip Back 15s" class="skip-btn">
-                ${renderIcon(SkipBack, 'w-5 h-5')}
-              </button>
-              <button @click=${this._togglePlay} aria-label="Play/Pause" class="play-btn">
-                ${this.isPlaying ? renderIcon(Pause, 'w-4 h-4 fill-current') : renderIcon(Play, 'w-4 h-4 fill-current translate-x-0.5')}
-              </button>
-              <button @click=${(e: Event) => this._skipTime(15, e)} aria-label="Skip Forward 15s" class="skip-btn">
-                ${renderIcon(SkipForward, 'w-5 h-5')}
-              </button>
-          </div>
-        </div>
-      </footer>
-    `;
+      </footer>`;
   }
 }

@@ -18,12 +18,12 @@ export class ScheduleOverlay extends LitElement {
 
   private _unsubs: Array<() => void> = [];
 
-  // Static mock schedule items conforming to the original BBC Sounds list
+  // Sample schedule
   private readonly scheduleItems = [
     {
       id: 'sch1',
-      title: "Pete Tong's Hot Mix",
-      description: "Samer Soltan",
+      title: "Breakfast Bounce",
+      description: "Sekama Beats",
       startTime: "03:30",
       endTime: "04:00",
       imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuDViDPPx_V0kKbAeRZIXI9kNviP9VT14IaKhnIZ0dzlrdbg6ZlzriupXnPPPgfNmA7A08nvzaTsrj4U3zB4ikA1HCWPTWHNIVbLJUahrM8QUTcnPw_11oVbrYfeboRi2OPNVM6juufuR0QUkAkF4zmkzmcSuc9I9DavUH4tZHr92KfYEJbHVc5SOlJGKQVYV4-UDR7V9Td1jNFxx8YfY3n6aVA3nIzjYc-nHVkcdETdq8geQVQl6Z65dyNFe4lCZvJhQSDEIS9F4f4S",
@@ -32,8 +32,8 @@ export class ScheduleOverlay extends LitElement {
     },
     {
       id: 'sch2',
-      title: "Radio 1 Dance Party Starters",
-      description: "Sonny Fodera, Clemintine Douglas, Alexis Jordan, FISHER, Alice Deejay, Joel Corry",
+      title: "Work Mix",
+      description: "Sekama Beats",
       startTime: "04:00",
       endTime: "05:00",
       imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuCWHQxIm1LBWsSXxZhasMR_w8299VIiSK5pGbefnR6gnJMm3PEEQ0DFuKPa4_RTbRTA7L0dsDQ6rSH69X6i_iNkSMMLHDxhIQsIKMi17MTIY3HesKUdQkDxu_RdWxLrvMzL7yt8ARgy6Bd_8SHlnUVJsFK3h95OnWYlpR8cWbu-IjWfOfNywddwQyp3qAJVqFHL1U3diBvDLv1hfWD12XxklOnuj5W85tmmCAG9k54VY2vjoQIqtGQxN4l57WOdQ9ujwUCYrsULvHqO",
@@ -42,7 +42,7 @@ export class ScheduleOverlay extends LitElement {
     },
     {
       id: 'sch3',
-      title: "Radio 1's Dance Anthems",
+      title: "Friday Every Day",
       description: "Nonstop classic anthems",
       startTime: "05:00",
       endTime: "06:00",
@@ -52,8 +52,8 @@ export class ScheduleOverlay extends LitElement {
     },
     {
       id: 'sch4',
-      title: "Radio 1 Weekend Early Breakfast",
-      description: "with Swarzy",
+      title: "Songs Before Dawn",
+      description: "Naleli Gospel",
       startTime: "06:00",
       endTime: "07:00",
       imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuDIc3UBhBe2HB_TFAAq823hFn9B-aPY2IhT-R29daOsX_xuVV9C6cttRMSz3wmIxWO1VZdMu2mzJfDSqX5D40pVCVMei2WJbJOyzreR_ljwUGZZLt8dF2ezls25m1jFnsvbh_vzkL_xBPdXytOU8ulhy8rbYqBnWlM47xALjun0bS2gS3_ZN8OSUN9rlUiKLonzEugo33HuSzP3G2bf6mXsHuY0kSgAr9VfwFRQh10mzxNm696r8eMQT2PTOp-StR__BieTzhwUmgJO",

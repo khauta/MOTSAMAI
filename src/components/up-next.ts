@@ -33,7 +33,7 @@ export class UpNext extends LitElement {
         </p>
 
         <div class="mt-4 pt-4 border-t border-gray-100 text-sm text-gray-500 truncate">
-           Produced by the nivo acting the world on roo | Radio 1
+           Sekama Beats
         </div>
       </div>
     `;

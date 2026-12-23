@@ -1,7 +1,7 @@
 /* Accessibility styles */
 
 :focus-visible {
-  outline: 2px solid var(--primary-color, #6200ee);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 

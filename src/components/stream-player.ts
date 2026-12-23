@@ -28,7 +28,7 @@ export class StreamPlayer extends LitElement {
     render() {
         return html`
       <div data-vjs-player>
-        <video class="video-js vjs-big-play-centered" controls playsinline></video>
+        <video class="video-js vjs-big-play-centered" playsinline></video>
       </div>
     `;
     }
@@ -50,12 +50,11 @@ export class StreamPlayer extends LitElement {
 
         this.player = videojs(this.videoElement, {
             ...this.options,
-            controls: true,
+            controls: false,
             autoplay: false,
             preload: 'auto',
             sources: this.src ? [{ src: this.src, type: this.type }] : []
         }, () => {
-            console.log('player is ready');
         });
     }
 

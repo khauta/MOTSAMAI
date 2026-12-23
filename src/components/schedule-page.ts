@@ -108,26 +108,26 @@ export class SchedulePage extends LitElement {
             <main class="flex-1 overflow-y-auto pb-48 ${this.isVideo ? 'opacity-0 pointer-events-none' : 'bg-white'} transition-opacity">
                 <!-- Mock Data to match Screenshot -->
                 ${this._renderScheduleItem(
-            "Pete Tong's Hot Mix",
-            "Samer Soltan",
+            "Breakfast Bounce",
+            "Sekama Beats",
             "03:30 - 04:00",
             "https://lh3.googleusercontent.com/aida-public/AB6AXuDViDPPx_V0kKbAeRZIXI9kNviP9VT14IaKhnIZ0dzlrdbg6ZlzriupXnPPPgfNmA7A08nvzaTsrj4U3zB4ikA1HCWPTWHNIVbLJUahrM8QUTcnPw_11oVbrYfeboRi2OPNVM6juufuR0QUkAkF4zmkzmcSuc9I9DavUH4tZHr92KfYEJbHVc5SOlJGKQVYV4-UDR7V9Td1jNFxx8YfY3n6aVA3nIzjYc-nHVkcdETdq8geQVQl6Z65dyNFe4lCZvJhQSDEIS9F4f4S"
         )}
                 ${this._renderScheduleItem(
-            "Radio 1 Dance Party Starters",
-            "Sonny Fodera, Clemintine Douglas, Alexis Jordan, FISHER, Alice Deejay, Joel Corry",
+            "Work Mix",
+            "Sekama Beats",
             "04:00 - 05:00",
             "https://lh3.googleusercontent.com/aida-public/AB6AXuCWHQxIm1LBWsSXxZhasMR_w8299VIiSK5pGbefnR6gnJMm3PEEQ0DFuKPa4_RTbRTA7L0dsDQ6rSH69X6i_iNkSMMLHDxhIQsIKMi17MTIY3HesKUdQkDxu_RdWxLrvMzL7yt8ARgy6Bd_8SHlnUVJsFK3h95OnWYlpR8cWbu-IjWfOfNywddwQyp3qAJVqFHL1U3diBvDLv1hfWD12XxklOnuj5W85tmmCAG9k54VY2vjoQIqtGQxN4l57WOdQ9ujwUCYrsULvHqO"
         )}
                 ${this._renderScheduleItem(
-            "Radio 1's Dance Anthems",
+            "Friday Every Day",
             "Nonstop classic anthems",
             "05:00 - 06:00",
             "https://lh3.googleusercontent.com/aida-public/AB6AXuAShMirjHF_Wl66Semd79cpF4kleqtgYY_A4zeV92stcarBSBaKn6f5u_dmzXqZ41L100HYXgfEsHLkmtweExfc6x1sra0LcOC_l_EWcCpWotR1hpZVwSCXNCIsbJv691TE8KyQ8HiOwQ59bECw1bBUng2MHkQ-EHj3OXBoA_dZDmvenX_7kBVzy-jY1_wLrm1tHW7q6soSObH86ghlPtfUOKvy87B9ILFK__D9sXpNZ53n_--f4s84UWyjXsgiVSLNbuU5xgUXYRHQ"
         )}
                 ${this._renderScheduleItem(
-            "Radio 1 Weekend Early Breakfast",
-            "with Swarzy",
+            "Songs Before Dawn",
+            "Naleli Gospel",
             "06:00 - 07:00",
             "https://lh3.googleusercontent.com/aida-public/AB6AXuDIc3UBhBe2HB_TFAAq823hFn9B-aPY2IhT-R29daOsX_xuVV9C6cttRMSz3wmIxWO1VZdMu2mzJfDSqX5D40pVCVMei2WJbJOyzreR_ljwUGZZLt8dF2ezls25m1jFnsvbh_vzkL_xBPdXytOU8ulhy8rbYqBnWlM47xALjun0bS2gS3_ZN8OSUN9rlUiKLonzEugo33HuSzP3G2bf6mXsHuY0kSgAr9VfwFRQh10mzxNm696r8eMQT2PTOp-StR__BieTzhwUmgJO"
         )}

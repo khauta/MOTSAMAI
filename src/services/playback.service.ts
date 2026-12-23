@@ -1,4 +1,5 @@
 import { RadioShow } from '../types';
+import { recordProgress } from '../platform/library';
 import { savePlaybackState, clearPlaybackState } from '../utils/db';
 
 export interface PlaybackState {
@@ -14,9 +15,12 @@ export type PlaybackCallback = (state: PlaybackState) => void;
 
 class PlaybackService extends EventTarget {
   private audio = new Audio();
+  /** A video element on screen. While present it replaces `audio` as the active media. */
+  private external: HTMLMediaElement | null = null;
   private audioContext: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
-  private mediaSource: MediaElementAudioSourceNode | null = null;
+  private wired = new WeakSet<HTMLMediaElement>();
+  private lastSaved = 0;
 
   private currentShow: RadioShow | null = null;
   private isPlaying = false;
@@ -29,65 +33,88 @@ class PlaybackService extends EventTarget {
 
   constructor() {
     super();
-    this._attachAudioListeners();
+    this._listen(this.audio);
   }
 
-  private _attachAudioListeners() {
-    this.audio.addEventListener('play', () => {
+  private get media(): HTMLMediaElement {
+    return this.external ?? this.audio;
+  }
+
+  private _listen(el: HTMLMediaElement) {
+    const on = (type: string, fn: () => void) =>
+      el.addEventListener(type, () => {
+        if (el === this.media) fn();
+      });
+    on('play', () => {
       this.isPlaying = true;
-      this._initAudioContext();
+      this.audioContext?.resume();
+      this._mediaSession();
       this._notify();
     });
-
-    this.audio.addEventListener('pause', () => {
+    on('pause', () => {
       this.isPlaying = false;
+      this._saveProgress(true);
       this._notify();
     });
-
-    this.audio.addEventListener('timeupdate', () => {
-      this.currentTime = this.audio.currentTime;
+    on('timeupdate', () => {
+      this.currentTime = el.currentTime;
       this._notify();
       this._saveProgress();
     });
-
-    this.audio.addEventListener('durationchange', () => {
-      this.duration = this.audio.duration;
+    const length = () => {
+      this.duration = el.duration;
       this._notify();
-    });
-
-    this.audio.addEventListener('loadedmetadata', () => {
-      this.duration = this.audio.duration;
-      this._notify();
-    });
-
-    this.audio.addEventListener('ended', () => {
+    };
+    on('durationchange', length);
+    on('loadedmetadata', length);
+    on('ended', () => {
       this.isPlaying = false;
       this.currentTime = 0;
       this._notify();
+      this.dispatchEvent(new CustomEvent('ended', { detail: { id: this.currentShow?.id } }));
       clearPlaybackState();
+    });
+    on('error', () => {
+      if (!el.getAttribute('src')) return;
+      this.isPlaying = false;
+      this._notify();
+      this.dispatchEvent(new CustomEvent('media-error'));
     });
   }
 
+  /** Only called when a visualiser asks, since routing cross-origin audio through Web Audio mutes it. */
   private _initAudioContext() {
-    if (this.audioContext) {
-      if (this.audioContext.state === 'suspended') {
-        this.audioContext.resume();
-      }
-      return;
-    }
-
     try {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-      this.audioContext = new AudioContextClass();
-      this.analyser = this.audioContext.createAnalyser();
-      this.analyser.fftSize = 256;
-
-      this.mediaSource = this.audioContext.createMediaElementSource(this.audio);
-      this.mediaSource.connect(this.analyser);
-      this.analyser.connect(this.audioContext.destination);
+      if (!this.audioContext) {
+        this.audioContext = new AudioContext();
+        this.analyser = this.audioContext.createAnalyser();
+        this.analyser.fftSize = 256;
+        this.analyser.connect(this.audioContext.destination);
+      }
+      const el = this.media;
+      const url = new URL(el.currentSrc || el.src || location.href);
+      const sameOrigin = url.protocol === 'blob:' || url.origin === location.origin;
+      if (sameOrigin && !this.wired.has(el)) {
+        this.audioContext.createMediaElementSource(el).connect(this.analyser!);
+        this.wired.add(el);
+      }
+      this.audioContext.resume();
     } catch (e) {
       console.warn('AudioContext failed to initialize', e);
     }
+  }
+
+  /** Lock-screen and headset controls. */
+  private _mediaSession() {
+    if (!('mediaSession' in navigator) || !this.currentShow) return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: this.currentShow.title,
+      artist: this.currentShow.presenters || 'Motsamai',
+    });
+    navigator.mediaSession.setActionHandler('play', () => this.togglePlay());
+    navigator.mediaSession.setActionHandler('pause', () => this.pause());
+    navigator.mediaSession.setActionHandler('seekbackward', () => this.skip(-15));
+    navigator.mediaSession.setActionHandler('seekforward', () => this.skip(15));
   }
 
   private _notify() {
@@ -104,8 +131,12 @@ class PlaybackService extends EventTarget {
     this.dispatchEvent(new CustomEvent('state-change', { detail: state }));
   }
 
-  private _saveProgress() {
-    if (this.currentShow && !this.currentShow.isLive) {
+  private _saveProgress(force = false) {
+    const now = Date.now();
+    if (!force && now - this.lastSaved < 5000) return;
+    if (this.currentShow && !this.currentShow.isLive && this.currentTime > 0) {
+      this.lastSaved = now;
+      recordProgress(this.currentShow.id, this.currentTime, this.duration);
       savePlaybackState({
         currentTime: this.currentTime,
         show: this.currentShow,
@@ -134,44 +165,67 @@ class PlaybackService extends EventTarget {
     return this.analyser;
   }
 
-  public play(show: RadioShow) {
+  /** Make a show current without starting it. */
+  public load(show: RadioShow) {
     if (!show.audioUrl) return;
-
-    const isSameShow = this.currentShow?.id === show.id && this.audio.src === show.audioUrl;
+    const same = this.currentShow?.id === show.id && this.currentShow.audioUrl === show.audioUrl && this.media.hasAttribute('src');
     this.currentShow = show;
-
-    if (!isSameShow) {
-      this.audio.src = show.audioUrl;
-      this.audio.load();
+    if (!same) {
       this.currentTime = 0;
-      this.audio.playbackRate = this.speed;
-      this.audio.volume = this.volume;
+      this.duration = 0;
+      this.isPlaying = false;
+      this.media.src = show.audioUrl;
+      this.media.load();
     }
-
-    this.audio.play().catch(e => {
-      if (e.name !== 'AbortError') console.warn('Playback failed to start', e);
-    });
+    this.media.playbackRate = this.speed;
+    this.media.volume = this.volume;
     this._notify();
   }
 
+  /** Make a show current when something else, such as video.js, loads the media. */
+  public adopt(show: RadioShow) {
+    this.currentShow = show;
+    this.currentTime = this.duration = 0;
+    this.media.play().catch(() => this._notify());
+    this._notify();
+  }
+
+  public play(show: RadioShow) {
+    if (!show.audioUrl) return;
+    this.load(show);
+    this.media.play().catch(e => {
+      if (e.name !== 'AbortError') console.warn('Playback failed to start', e);
+    });
+  }
+
   public pause() {
-    this.audio.pause();
+    this.media.pause();
     this.isPlaying = false;
     this._notify();
   }
 
   public togglePlay() {
     if (!this.currentShow) return;
-    if (this.isPlaying) {
-      this.pause();
-    } else {
-      this.audio.play().catch(e => console.warn('Play toggle blocked', e));
-    }
+    if (this.isPlaying) this.pause();
+    else this.media.play().catch(e => console.warn('Play toggle blocked', e));
+  }
+
+  /** Stop and clear the player. */
+  public stop() {
+    this.pause();
+    this.media.removeAttribute('src');
+    this.media.load();
+    this.currentShow = null;
+    this.currentTime = this.duration = 0;
+    this._notify();
   }
 
   public seek(time: number) {
     if (!isFinite(time)) return;
-    this.audio.currentTime = time;
+    const el = this.media;
+    const go = () => { el.currentTime = time; };
+    if (el.readyState >= 1) go();
+    else el.addEventListener('loadedmetadata', go, { once: true });
     this.currentTime = time;
     this._notify();
   }
@@ -183,13 +237,13 @@ class PlaybackService extends EventTarget {
 
   public setVolume(vol: number) {
     const safeVol = Math.max(0, Math.min(1, vol));
-    this.audio.volume = safeVol;
+    this.media.volume = safeVol;
     this.volume = safeVol;
     this._notify();
   }
 
   public setSpeed(speed: number) {
-    this.audio.playbackRate = speed;
+    this.media.playbackRate = speed;
     this.speed = speed;
     this._notify();
   }
@@ -205,17 +259,40 @@ class PlaybackService extends EventTarget {
     };
   }
 
-  public registerExternalMedia(mediaEl: HTMLMediaElement) {
-    this.pause();
-    // Route visualizer
-    if (this.audioContext && this.analyser) {
-      try {
-        const source = this.audioContext.createMediaElementSource(mediaEl);
-        source.connect(this.analyser);
-      } catch (e) {
-        console.log('Video element already connected to audio node graph', e);
-      }
+  /** Hand control to an on-screen video element, so every player UI drives it. */
+  public registerExternalMedia(el: HTMLMediaElement) {
+    if (el === this.external) return;
+    this.audio.pause();
+    if (!this._known.has(el)) {
+      this._listen(el);
+      this._known.add(el);
     }
+    this.external = el;
+    this.isPlaying = !el.paused;
+    el.volume = this.volume;
+    el.playbackRate = this.speed;
+    this._notify();
+  }
+  private _known = new WeakSet<HTMLMediaElement>();
+
+  /**
+   * The video left the screen. If it was playing, carry on as sound only, from the same
+   * moment, so people can browse without losing the programme.
+   */
+  public releaseExternalMedia(el: HTMLMediaElement) {
+    if (this.external !== el) return;
+    const wasPlaying = this.isPlaying;
+    const at = el.currentTime;
+    const src = el.currentSrc || el.src;
+    this.external = null;
+    el.pause();
+    if (!this.currentShow || !src) return;
+    this.audio.src = src;
+    this.audio.volume = this.volume;
+    this.audio.playbackRate = this.speed;
+    this.isPlaying = false;
+    this.seek(at);
+    if (wasPlaying) this.audio.play().catch(() => this._notify());
   }
 }
 

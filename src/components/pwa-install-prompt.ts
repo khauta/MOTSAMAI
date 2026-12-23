@@ -114,22 +114,22 @@ export class PwaInstallPrompt extends LitElement {
         }
 
         .btn-dismiss {
-            background-color: #f3f4f6; /* gray-100 */
+            background-color: var(--surface-container-highest);
             color: var(--text-dark, #111111);
         }
 
         .btn-dismiss:hover {
-            background-color: #e5e7eb; /* gray-200 */
+            background-color: var(--surface-bright);
         }
 
         .btn-install {
             background-color: var(--brand-orange, #FF5500);
-            color: white;
+            color: var(--ink);
             box-shadow: 0 4px 6px -1px rgba(255, 85, 0, 0.2);
         }
 
         .btn-install:hover {
-            background-color: #e04a00;
+            background-color: var(--primary-color);
         }
     `;
 

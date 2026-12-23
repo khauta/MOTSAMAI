@@ -2,10 +2,6 @@
 @import './styles/responsive.css';
 @import './styles/accessibility.css';
 
-/* Import Google Fonts and Material Symbols Outlined */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
-
 :root {
   font-family: var(--font-body);
   line-height: 1.5;
@@ -26,7 +22,6 @@
 
 body {
   margin: 0;
-  display: flex;
   min-height: 100vh;
   background-color: var(--surface-color);
   color: var(--on-surface);
@@ -35,7 +30,6 @@ body {
   padding-right: env(safe-area-inset-right);
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
-  overflow-x: hidden;
 }
 
 /* Material Outlined Style Override */

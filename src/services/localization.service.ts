@@ -38,7 +38,7 @@ export interface TranslationDictionary {
 }
 
 const englishDictionary: TranslationDictionary = {
-  brandName: "Sounds Sounds",
+  brandName: "Motsamai",
   liveRadio: "📻 Live Radio",
   schedule: "📅 Schedule",
   podcasts: "🎙️ Podcasts",
@@ -120,6 +120,7 @@ class LocalizationService {
     if (saved === 'en' || saved === 'st') {
       this.activeLanguage = saved;
     }
+    document.documentElement.lang = this.activeLanguage;
   }
 
   public getLanguage(): SupportedLanguage {
@@ -145,6 +146,7 @@ class LocalizationService {
 
   private _notify() {
     const dict = this.getDictionary();
+    document.documentElement.lang = this.activeLanguage;
     this.subscribers.forEach(cb => cb(this.activeLanguage, dict));
   }
 }

@@ -1,5 +1,6 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { localizationService } from '../services/localization.service';
 
 @customElement('resume-prompt')
 export class ResumePrompt extends LitElement {
@@ -13,21 +14,21 @@ export class ResumePrompt extends LitElement {
 
         .overlay {
             position: fixed;
-            inset: 0;
-            z-index: 100;
+            right: 16px;
+            left: 16px;
+            bottom: calc(var(--player-h) + 76px);
+            z-index: 58;
             display: flex;
-            align-items: center;
-            justify-content: center;
-            background-color: rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(4px);
-            padding: var(--spacing-md);
+            justify-content: flex-end;
+            pointer-events: none;
         }
 
         .modal {
-            background-color: var(--surface-color);
+            background-color: var(--surface-container-highest);
+            pointer-events: auto;
             border-radius: var(--radius-lg);
             box-shadow: var(--shadow-2xl);
-            padding: var(--spacing-xl);
+            padding: 20px;
             max-width: 384px; /* max-w-sm */
             width: 100%;
             animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -47,7 +48,7 @@ export class ResumePrompt extends LitElement {
 
         p {
             color: var(--text-gray);
-            margin: 0 0 var(--spacing-xl) 0;
+            margin: 0 0 14px 0;
             line-height: 1.5;
         }
 
@@ -82,11 +83,11 @@ export class ResumePrompt extends LitElement {
 
         .btn-resume {
             background-color: var(--brand-orange);
-            color: white;
+            color: var(--ink);
             box-shadow: var(--shadow-sm);
         }
         .btn-resume:hover {
-            background-color: #e03e00; /* Darker orange */
+            background-color: var(--primary-color);
         }
     `;
 
@@ -107,22 +108,15 @@ export class ResumePrompt extends LitElement {
     render() {
         if (!this.showTitle) return html``;
 
+        const t = localizationService.getDictionary();
         return html`
       <div class="overlay">
-        <div class="modal">
-          <h3>Resume Playback?</h3>
-          <p>
-            You were listening to <span class="show-title">"${this.showTitle}"</span>. 
-            Would you like to pick up where you left off?
-          </p>
-          
+        <div class="modal" role="region" aria-label=${t.resumeConfirm}>
+          <h3>${this.showTitle}</h3>
+          <p>${t.resumePrompt}</p>
           <div class="actions">
-            <button @click=${this._handleDismiss} class="btn-dismiss">
-              No, Thanks
-            </button>
-            <button @click=${this._handleResume} class="btn-resume">
-              Resume
-            </button>
+            <button @click=${this._handleDismiss} class="btn-dismiss">${t.dismiss}</button>
+            <button @click=${this._handleResume} class="btn-resume">${t.resumeConfirm}</button>
           </div>
         </div>
       </div>

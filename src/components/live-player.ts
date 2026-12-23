@@ -1,18 +1,13 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
-import { Play, Pause, FolderOpen, Calendar, ChevronRight, Share2, ThumbsUp, Plus } from 'lucide/dist/esm/lucide/src/lucide';
+import { Play, Pause } from 'lucide/dist/esm/lucide/src/lucide';
 import { renderIcon } from '../utils/lucide-icon';
 import { RadioShow } from '../types';
 import { playbackService, PlaybackState } from '../services/playback.service';
 import { localizationService, TranslationDictionary } from '../services/localization.service';
-import videojs from 'video.js';
-import 'videojs-contrib-dash';
-// @ts-ignore
-import type { Player } from 'video.js';
 
-import './motsamai-circular-artwork';
-import './motsamai-audio-controller';
+import '../ui/ms-art';
+import '../ui/ms-icon';
 
 @customElement('live-player')
 export class LivePlayer extends LitElement {
@@ -20,51 +15,16 @@ export class LivePlayer extends LitElement {
   
   @state() private playback: PlaybackState = playbackService.getState();
   @state() private dict: TranslationDictionary = localizationService.getDictionary();
-  @state() private autoplay = true;
   
   @state() private uploadProgress = 0;
   @state() private isUploading = false;
   @state() private uploadError = '';
   @state() private generatedLink = '';
   @state() private timeRemaining = '';
-  @state() private isLiked = false;
-  @state() private isSubscribed = false;
-  @state() private isSaved = false;
 
   private _unsubs: Array<() => void> = [];
-  private _player: Player | null = null;
+  private _video: HTMLVideoElement | null = null;
   private _countdownInterval: any = null;
-
-  // Queue items list matching PC media player mockup
-  private readonly queueItems = [
-    {
-      id: 'q1',
-      title: 'The Path to Enlightenment: Part II',
-      host: 'Motsamai Ministry',
-      duration: '15:30',
-      views: '104K views',
-      imageUrl: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=300&q=80',
-      audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3'
-    },
-    {
-      id: 'q2',
-      title: 'Weekly Prayer & Reflection',
-      host: 'Motsamai Ministry',
-      duration: '22:15',
-      views: '89K views',
-      imageUrl: 'https://images.unsplash.com/photo-1507676184212-d0330a151f84?w=300&q=80',
-      audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3'
-    },
-    {
-      id: 'q3',
-      title: 'Historical Wisdom Unveiled',
-      host: 'Motsamai Ministry',
-      duration: '08:45',
-      views: '45K views',
-      imageUrl: 'https://images.unsplash.com/photo-1544427920-c49ccf08c146?w=300&q=80',
-      audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3'
-    }
-  ];
 
   connectedCallback() {
     super.connectedCallback();
@@ -87,10 +47,8 @@ export class LivePlayer extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._unsubs.forEach(unsub => unsub());
-    if (this._player) {
-      this._player.dispose();
-      this._player = null;
-    }
+    if (this._video) playbackService.releaseExternalMedia(this._video);
+    this._video = null;
     if (this._countdownInterval) {
       clearInterval(this._countdownInterval);
       this._countdownInterval = null;
@@ -104,27 +62,9 @@ export class LivePlayer extends LitElement {
       box-sizing: border-box;
     }
 
-    .material-symbols-outlined {
-      font-family: 'Material Symbols Outlined';
-      font-weight: normal;
-      font-style: normal;
-      font-size: 24px;
-      line-height: 1;
-      letter-spacing: normal;
-      text-transform: none;
-      display: inline-block;
-      white-space: nowrap;
-      word-wrap: normal;
-      direction: ltr;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      text-rendering: optimizeLegibility;
-      font-feature-settings: 'liga';
-    }
-
     .main-grid {
       display: grid;
-      grid-template-cols: 1fr;
+      grid-template-columns: 1fr;
       gap: var(--panel-gap);
       width: 100%;
       max-width: 1600px;
@@ -134,7 +74,7 @@ export class LivePlayer extends LitElement {
 
     @media (min-width: 1200px) {
       .main-grid {
-        grid-template-cols: repeat(12, 1fr);
+        grid-template-columns: 1fr;
       }
     }
 
@@ -146,7 +86,7 @@ export class LivePlayer extends LitElement {
 
     @media (min-width: 1200px) {
       .player-column {
-        grid-column: span 8;
+        grid-column: 1 / -1;
       }
     }
 
@@ -160,6 +100,12 @@ export class LivePlayer extends LitElement {
       overflow: hidden;
       position: relative;
       box-shadow: 0 0 40px -10px rgba(255, 122, 0, 0.15); /* orange-glow */
+    }
+
+    .video-js-wrapper video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
 
     .video-js-wrapper {
@@ -176,8 +122,8 @@ export class LivePlayer extends LitElement {
 
     .video-overlay-ui {
       position: absolute;
-      inset: 0;
-      background: linear-gradient(to top, rgba(22, 12, 6, 0.95) 0%, rgba(22, 12, 6, 0.3) 60%, rgba(22, 12, 6, 0.1) 100%);
+      inset: auto 0 0;
+      background: linear-gradient(to top, rgba(22, 12, 6, 0.95), transparent);
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
@@ -682,10 +628,6 @@ export class LivePlayer extends LitElement {
     playbackService.togglePlay();
   }
 
-  private _toggleAutoplay() {
-    this.autoplay = !this.autoplay;
-  }
-
   private _handleSeek(e: MouseEvent) {
     const track = e.currentTarget as HTMLElement;
     const rect = track.getBoundingClientRect();
@@ -693,23 +635,10 @@ export class LivePlayer extends LitElement {
     playbackService.seek(percent * (this.playback.duration || 1));
   }
 
-  private _handleQueuePlay(item: any) {
-    const showPayload: RadioShow = {
-      id: item.id,
-      title: item.title,
-      description: `Queue Video Stream hosted by ${item.host}`,
-      startTime: '00:00',
-      endTime: item.duration,
-      imageUrl: item.imageUrl,
-      audioUrl: item.audioUrl,
-      mediaType: 'audio',
-      isLive: false
-    };
-    playbackService.play(showPayload);
-  }
-
-  private _openSchedule() {
-    this.dispatchEvent(new CustomEvent('open-schedule', { bubbles: true, composed: true }));
+  private _fullscreen() {
+    const box = this.shadowRoot?.querySelector('.player-hero-box');
+    if (document.fullscreenElement) document.exitFullscreen();
+    else box?.requestFullscreen?.().catch(() => undefined);
   }
 
   updated(changedProperties: Map<string, any>) {
@@ -733,38 +662,13 @@ export class LivePlayer extends LitElement {
       }
     }
 
-    if (this.show?.mediaType === 'video') {
-      if (!this._player) {
-        setTimeout(() => {
-          const videoEl = this.shadowRoot?.querySelector('video');
-          if (videoEl) {
-            this._player = videojs(videoEl, {
-              controls: false,
-              autoplay: false,
-              fill: true,
-              sources: [{
-                src: this.show?.audioUrl || '',
-                type: 'video/mp4'
-              }]
-            }, () => {
-              const techEl = this._player?.tech(true)?.el() as HTMLMediaElement;
-              this._player?.on('click', () => this._togglePlay());
-              playbackService.registerExternalMedia(techEl);
-            });
-          }
-        }, 0);
-      } else {
-        const currentSrc = this._player.src();
-        if (currentSrc !== this.show.audioUrl) {
-          this._player.src({ src: this.show.audioUrl || '', type: 'video/mp4' });
-        }
-      }
-    } else {
-      if (this._player) {
-        this._player.dispose();
-        this._player = null;
-      }
+    const video = this.shadowRoot?.querySelector('video') ?? null;
+    if (this._video && this._video !== video) playbackService.releaseExternalMedia(this._video);
+    if (video && this.show && (video !== this._video || changedProperties.has('show'))) {
+      playbackService.registerExternalMedia(video);
+      playbackService.play(this.show);
     }
+    this._video = video;
   }
 
   private _startCountdown(expiresAt: number) {
@@ -807,7 +711,7 @@ export class LivePlayer extends LitElement {
         }
       );
 
-      const shareUrl = `${window.location.origin}${window.location.pathname}?shared=${track.id}`;
+      const shareUrl = `${window.location.origin}/device?shared=${track.id}`;
       this.generatedLink = shareUrl;
 
       // Sync player state with newly uploaded online url
@@ -847,7 +751,7 @@ export class LivePlayer extends LitElement {
 
   private _copyLink() {
     if (!this.generatedLink && this.show?.shareId) {
-      this.generatedLink = `${window.location.origin}${window.location.pathname}?shared=${this.show.shareId}`;
+      this.generatedLink = `${window.location.origin}/device?shared=${this.show.shareId}`;
     }
     if (!this.generatedLink) return;
 
@@ -869,7 +773,7 @@ export class LivePlayer extends LitElement {
 
   private _nativeShare() {
     if (!this.generatedLink && this.show?.shareId) {
-      this.generatedLink = `${window.location.origin}${window.location.pathname}?shared=${this.show.shareId}`;
+      this.generatedLink = `${window.location.origin}/device?shared=${this.show.shareId}`;
     }
     if (!this.generatedLink) return;
 
@@ -882,42 +786,6 @@ export class LivePlayer extends LitElement {
     } else {
       this._copyLink();
     }
-  }
-
-  private _toggleLike() {
-    this.isLiked = !this.isLiked;
-    this.dispatchEvent(new CustomEvent('show-toast', {
-      detail: { 
-        message: this.isLiked ? 'Added to your Liked Shows.' : 'Removed from your Liked Shows.', 
-        type: 'success' 
-      },
-      bubbles: true,
-      composed: true
-    }));
-  }
-
-  private _toggleSave() {
-    this.isSaved = !this.isSaved;
-    this.dispatchEvent(new CustomEvent('show-toast', {
-      detail: { 
-        message: this.isSaved ? 'Saved to Offline Library Collection.' : 'Removed from Offline Library.', 
-        type: 'success' 
-      },
-      bubbles: true,
-      composed: true
-    }));
-  }
-
-  private _toggleSubscribe() {
-    this.isSubscribed = !this.isSubscribed;
-    this.dispatchEvent(new CustomEvent('show-toast', {
-      detail: { 
-        message: this.isSubscribed ? 'Subscribed to Motsamai Ministry broadcasts!' : 'Unsubscribed from Motsamai Ministry.', 
-        type: 'success' 
-      },
-      bubbles: true,
-      composed: true
-    }));
   }
 
   render() {
@@ -936,11 +804,11 @@ export class LivePlayer extends LitElement {
           <div class="player-hero-box">
             ${this.show.mediaType === 'video' ? html`
               <div class="video-js-wrapper">
-                <video id="my-video" class="video-js vjs-default-skin vjs-fill" playsinline preload="auto"></video>
+                <video playsinline @click=${this._togglePlay}></video>
               </div>
             ` : html`
               <!-- Elegant audio default poster matching mockup -->
-              <img class="hero-placeholder-img" src="${ifDefined(this.show.imageUrl)}" alt="${this.show.title}"/>
+              <ms-art class="hero-placeholder-img" .seed=${this.show.id} .src=${this.show.imageUrl}></ms-art>
             `}
 
             <!-- Frosted UI Overlay -->
@@ -968,15 +836,7 @@ export class LivePlayer extends LitElement {
                 </div>
 
                 <div class="controls-group">
-                  <button class="overlay-util-btn" aria-label="Closed captions">
-                    <span class="material-symbols-outlined">closed_caption</span>
-                  </button>
-                  <button class="overlay-util-btn" @click=${this._openSchedule} aria-label="Settings">
-                    <span class="material-symbols-outlined">settings</span>
-                  </button>
-                  <button class="overlay-util-btn" aria-label="Fullscreen">
-                    <span class="material-symbols-outlined">fullscreen</span>
-                  </button>
+                  <button class="overlay-util-btn" @click=${this._fullscreen} aria-label="Fullscreen"><ms-icon name="full"></ms-icon></button>
                 </div>
               </div>
 
@@ -992,15 +852,13 @@ export class LivePlayer extends LitElement {
                   <p class="panel-subtitle">Local Media • Ready to Share Online</p>
                 ` : this.show.isShared ? html`
                   <p class="panel-subtitle">Shared Media • Active Cloud Preview</p>
-                ` : html`
-                  <p class="panel-subtitle">248K views • Premiered 2 days ago • <span style="color: var(--primary-container); font-weight:700;">#SpiritualJourney</span></p>
-                `}
+                ` : null}
                 
                 <!-- Shared track expiration banner -->
                 ${this.show.isShared && this.show.expiresAt ? html`
                   <div class="shared-banner">
                     <div style="display: flex; align-items: center; gap: 8px;">
-                      <span class="material-symbols-outlined" style="font-size: 18px; color: var(--primary-container);">hourglass_empty</span>
+                      <ms-icon name="clock" style="font-size: 18px; color: var(--primary-container);"></ms-icon>
                       <span class="text-xs font-semibold text-on-surface-variant" style="font-size: 11px; font-weight: 600;">Shared Link Live Preview</span>
                     </div>
                     <div class="flex items-center gap-1.5" style="display: flex; align-items: center; background: #291d16; border: 1px solid rgba(255, 122, 0, 0.3); padding: 2px 8px; border-radius: var(--radius-full);">
@@ -1011,30 +869,11 @@ export class LivePlayer extends LitElement {
               </div>
 
               <div class="action-badge-deck">
-                <button class="action-badge" @click=${this._toggleLike} style="color: ${this.isLiked ? 'var(--primary-container)' : 'inherit'}; border-color: ${this.isLiked ? 'var(--primary-container)' : 'rgba(255,255,255,0.1)'};">
-                  ${renderIcon(ThumbsUp, 'w-4 h-4')}
-                  <span>${this.isLiked ? '2.5K' : '2.4K'}</span>
-                </button>
                 <button class="action-badge" @click=${this.show.isLocal ? this._handleShareOnline : this._nativeShare}>
-                  <span class="material-symbols-outlined" style="font-size:16px;">share</span>
+                  <ms-icon name="share"></ms-icon>
                   <span>${this.show.isLocal ? 'Share Online' : 'Share'}</span>
                 </button>
-                <button class="action-badge" @click=${this._toggleSave} style="color: ${this.isSaved ? 'var(--primary-container)' : 'inherit'}; border-color: ${this.isSaved ? 'var(--primary-container)' : 'rgba(255,255,255,0.1)'};">
-                  ${renderIcon(Plus, 'w-4 h-4')}
-                </button>
               </div>
-            </div>
-
-            <!-- Presenter Channel Details -->
-            <div class="channel-row">
-              <img class="channel-avatar" src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&q=80" alt="Channel Avatar" />
-              <div class="channel-info">
-                <h3 class="channel-name">Motsamai Ministry</h3>
-                <p class="channel-subs">${this.isSubscribed ? '1,200,001' : '1.2M'} Subscribers</p>
-              </div>
-              <button class="subscribe-btn" @click=${this._toggleSubscribe} style="background-color: ${this.isSubscribed ? 'transparent' : 'var(--on-surface)'}; color: ${this.isSubscribed ? 'var(--on-surface)' : 'var(--inverse-on-surface)'}; border: ${this.isSubscribed ? '1px solid var(--outline)' : 'none'};">
-                ${this.isSubscribed ? 'Subscribed' : 'Subscribe'}
-              </button>
             </div>
 
             <!-- Glassmorphic share settings and upload box -->
@@ -1044,7 +883,7 @@ export class LivePlayer extends LitElement {
                   <!-- Ready to share state -->
                   <div style="display: flex; align-items: start; gap: 12px; text-align: left;">
                     <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(255, 122, 0, 0.1); display: flex; align-items: center; justify-content: center; color: var(--primary-container); flex-shrink: 0;">
-                      <span class="material-symbols-outlined" style="font-size: 20px;">cloud_upload</span>
+                      <ms-icon name="upload" style="font-size: 20px;"></ms-icon>
                     </div>
                     <div style="flex-grow: 1;">
                       <h4 class="font-bold text-xs text-on-surface" style="font-size: 13px; font-weight: 700; margin: 0 0 2px 0;">Share Online (On the fly)</h4>
@@ -1052,7 +891,7 @@ export class LivePlayer extends LitElement {
                     </div>
                   </div>
                   <button class="share-btn uppercase font-bold tracking-wider" @click=${this._handleShareOnline}>
-                    <span class="material-symbols-outlined" style="font-size: 14px;">share</span>
+                    <ms-icon name="share" style="font-size: 14px;"></ms-icon>
                     Upload & Generate Share Link
                   </button>
                 ` : ''}
@@ -1062,8 +901,8 @@ export class LivePlayer extends LitElement {
                   <div style="display: flex; flex-direction: column; gap: 8px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
                       <span style="font-weight: 700; color: var(--on-surface); display: flex; align-items: center; gap: 6px;">
-                        <span class="material-symbols-outlined animate-spin" style="color: var(--primary-container); font-size: 16px;">sync</span>
-                        Uploading to high-speed cloud...
+                        <ms-icon name="forward" style="color: var(--primary-container); font-size: 16px;"></ms-icon>
+                        Uploading...
                       </span>
                       <span style="font-family: var(--font-technical); color: var(--primary-container); font-weight: 700;">${this.uploadProgress}%</span>
                     </div>
@@ -1077,16 +916,16 @@ export class LivePlayer extends LitElement {
                   <!-- Uploaded successfully state -->
                   <div style="display: flex; flex-direction: column; gap: 12px;">
                     <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #b3f9af;">
-                      <span class="material-symbols-outlined" style="font-size: 16px;">check_circle</span>
+                      <ms-icon name="check" style="font-size: 16px;"></ms-icon>
                       <span style="font-weight: 700;">Shared successfully! Link expires in 1 hour.</span>
                     </div>
                     <div style="display: flex; gap: 8px;">
                       <input class="link-input font-mono" type="text" readonly .value=${this.generatedLink} @click=${(e: Event) => (e.target as HTMLInputElement).select()}>
                       <button class="copy-btn" @click=${this._copyLink} aria-label="Copy Link">
-                        <span class="material-symbols-outlined" style="font-size: 16px;">content_copy</span>
+                        <ms-icon name="file" style="font-size: 16px;"></ms-icon>
                       </button>
                       <button class="native-share-btn" @click=${this._nativeShare} aria-label="Native Share">
-                        <span class="material-symbols-outlined" style="font-size: 16px;">share</span>
+                        <ms-icon name="share" style="font-size: 16px;"></ms-icon>
                       </button>
                     </div>
                   </div>
@@ -1095,7 +934,7 @@ export class LivePlayer extends LitElement {
                 ${this.uploadError ? html`
                   <!-- Error state -->
                   <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #f9afaf; margin-top: 4px;">
-                    <span class="material-symbols-outlined" style="font-size: 16px;">error</span>
+                    <ms-icon name="alert" style="font-size: 16px;"></ms-icon>
                     <span>${this.uploadError}</span>
                   </div>
                 ` : ''}
@@ -1105,60 +944,22 @@ export class LivePlayer extends LitElement {
             ${this.show.isShared && this.show.shareId ? html`
               <div class="local-share-box animate-fade-in">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                  <span class="material-symbols-outlined text-primary-container" style="color: var(--primary-container); font-size: 18px;">share</span>
+                  <ms-icon name="share" style="color: var(--primary-container); font-size: 18px;"></ms-icon>
                   <span style="font-size: 12px; font-weight: 700; color: var(--on-surface);">This is a shared track</span>
                 </div>
                 <div style="display: flex; gap: 8px; margin-top: 4px;">
-                  <input class="link-input font-mono" type="text" readonly .value=${`${window.location.origin}${window.location.pathname}?shared=${this.show.shareId}`} @click=${(e: Event) => (e.target as HTMLInputElement).select()}>
+                  <input class="link-input font-mono" type="text" readonly .value=${`${window.location.origin}/device?shared=${this.show.shareId}`} @click=${(e: Event) => (e.target as HTMLInputElement).select()}>
                   <button class="copy-btn" @click=${this._copyLink} aria-label="Copy Link">
-                    <span class="material-symbols-outlined" style="font-size: 16px;">content_copy</span>
+                    <ms-icon name="file" style="font-size: 16px;"></ms-icon>
                   </button>
                   <button class="native-share-btn" @click=${this._nativeShare} aria-label="Native Share">
-                    <span class="material-symbols-outlined" style="font-size: 16px;">share</span>
+                    <ms-icon name="share" style="font-size: 16px;"></ms-icon>
                   </button>
                 </div>
               </div>
             ` : ''}
           </div>
 
-        </div>
-
-        <!-- Right Next Up autoplay sidebar queue (Frosted glass panel matching mockup) -->
-        <div class="queue-column">
-          <div class="glass-panel queue-panel p-6 rounded-xl">
-            
-            <div class="queue-header">
-              <h3 class="queue-title">Next Up</h3>
-              <div class="autoplay-toggle-box">
-                <span class="autoplay-txt">Autoplay</span>
-                <div class="toggle-switch ${this.autoplay ? 'active' : ''}" @click=${this._toggleAutoplay}>
-                  <div class="toggle-thumb"></div>
-                </div>
-              </div>
-            </div>
-
-            <div class="queue-list custom-scrollbar">
-              ${this.queueItems.map(item => html`
-                <div class="queue-item" @click=${() => this._handleQueuePlay(item)}>
-                  <div class="queue-thumbnail">
-                    <img class="queue-img" src="${item.imageUrl}" alt="${item.title}" />
-                    <span class="queue-duration">${item.duration}</span>
-                  </div>
-                  <div class="queue-details">
-                    <h4 class="queue-item-title">${item.title}</h4>
-                    <p class="queue-item-meta">${item.host}</p>
-                    <p class="queue-item-views">${item.views}</p>
-                  </div>
-                </div>
-              `)}
-            </div>
-
-            <button class="view-playlist-btn" @click=${this._openSchedule}>
-              <span class="material-symbols-outlined text-sm">expand_more</span>
-              View Full Playlist
-            </button>
-
-          </div>
         </div>
 
       </div>

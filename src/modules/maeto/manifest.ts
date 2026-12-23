@@ -4,7 +4,7 @@ import { categoryName } from '../../ui/format';
 const manifest: ModuleManifest = {
   id: 'maeto',
   path: '/maeto',
-  name: { en: "Maeto" },
+  name: { en: "Travel", st: "Maeto" },
   tagline: { en: "Travel, roads and places", st: "Maeto, litsela le libaka" },
   icon: 'travel',
   accent: '#4fb3a5',

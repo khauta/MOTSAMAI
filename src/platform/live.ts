@@ -16,10 +16,10 @@ export interface LiveTransport {
 }
 
 const script: Array<Omit<LiveEvent, 'id' | 'at'>> = [
-  { module: 'mamela', text: { en: 'New episode ready in Mamela', st: 'Karolo e ncha e se e le teng ho Mamela' }, href: '/mamela/podcasts' },
+  { module: 'mamela', text: { en: 'New podcast episode ready', st: 'Karolo e ncha e se e le teng ho Mamela' }, href: '/mamela/podcasts' },
   { module: 'leholimo', text: { en: 'Highlands outlook refreshed', st: 'Boemo ba leholimo ba lihlabeng bo nchafalitsoe' }, href: '/leholimo' },
   { module: 'mplayer', text: { en: 'A new programme has started on Motsamai One', st: 'Lenaneo le lecha le qalile ho Motsamai One' }, href: '/mplayer/guide' },
-  { module: 'litaba', text: { en: 'The Litaba desk opened a new explainer', st: 'Litaba li butse tlhaloso e ncha' }, href: '/litaba', key: true },
+  { module: 'litaba', text: { en: 'The news desk opened a new explainer', st: 'Litaba li butse tlhaloso e ncha' }, href: '/litaba', key: true },
   { module: 'lipapali', text: { en: 'Match centre updated', st: 'Setsi sa lipapali se nchafalitsoe' }, href: '/lipapali/scores' },
   { module: 'tsa-bana', text: { en: 'A new lesson is up for Grade 7', st: 'Thuto e ncha ea Sehlopha sa 7 e teng' }, href: '/tsa-bana/learn' },
 ];

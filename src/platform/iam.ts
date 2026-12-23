@@ -37,7 +37,7 @@ export const session = new Store<{ role: RoleId }>({ role: 'editor' }, 'motsamai
 export const members = new Store<Member[]>(
   [
     { id: 'm1', name: 'Sample administrator', role: 'admin', scope: 'Whole platform' },
-    { id: 'm2', name: 'Sample editor', role: 'editor', scope: 'Litaba, Lipapali' },
+    { id: 'm2', name: 'Sample editor', role: 'editor', scope: 'News, Sport' },
     { id: 'm3', name: 'Sample station desk', role: 'partner', scope: 'Lekhalo FM' },
     { id: 'm4', name: 'Sample creator', role: 'creator', scope: 'Own uploads' },
   ],

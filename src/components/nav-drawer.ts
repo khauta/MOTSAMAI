@@ -1,8 +1,9 @@
-import { LitElement, html, css } from 'lit';
+import { html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { MsElement } from '../ui/base';
 
 @customElement('nav-drawer')
-export class NavDrawer extends LitElement {
+export class NavDrawer extends MsElement {
   @property({ type: Boolean }) isOpen = false;
 
   static styles = css`
@@ -84,7 +85,7 @@ export class NavDrawer extends LitElement {
       <aside 
         class="drawer-panel ${this.isOpen ? 'open' : ''}" 
         role="navigation" 
-        aria-label="Main navigation"
+        aria-label=${this.t('Main navigation', 'Lethathamo le leholo')}
       >
         <slot></slot>
       </aside>

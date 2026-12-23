@@ -7,6 +7,7 @@ import { can, session } from '../../platform/iam';
 import { content } from '../../platform/content/repository';
 import { DISTRICTS, COUNTRIES } from '../../platform/region';
 import { toast } from '../../platform/toast';
+import { s } from './st';
 import type { ContentItem, GeoPolicy, IntegrityRecord, SourceRef } from '../../platform/types';
 
 type Stage = 'details' | 'checking' | 'sending' | 'paused' | 'failed' | 'done';
@@ -94,7 +95,7 @@ export class StudioUpload extends MsElement {
   private async add(files: FileList | File[] | null) {
     for (const file of [...(files ?? [])]) {
       if (!/^(audio|video)\//.test(file.type)) {
-        toast(`${file.name} is not audio or video`, 'error');
+        toast(`${file.name} ${s('is not audio or video')}`, 'error');
         continue;
       }
       const id = 'up-' + crypto.randomUUID();
@@ -133,12 +134,12 @@ export class StudioUpload extends MsElement {
       };
       await content.save(item);
       this.patch(j.id, { stage: 'done', progress: 1 });
-      toast('Saved as a draft in the Library', 'success');
+      toast(s('Saved as a draft in the Library'), 'success');
     } catch (e: any) {
       if (abort.signal.aborted) this.patch(j.id, { stage: 'paused' });
       else {
         console.error('Upload failed', e);
-        this.patch(j.id, { stage: 'failed', error: e?.name === 'QuotaExceededError' ? 'This device is out of space. Free some, or choose another place to store it.' : `${e?.message ?? 'The upload stopped'}. Your details are kept; try again.` });
+        this.patch(j.id, { stage: 'failed', error: e?.name === 'QuotaExceededError' ? 'This device is out of space. Free some, or choose another place to store it.' : 'The upload stopped. Your details are kept; try again.' });
       }
     }
   }
@@ -155,44 +156,44 @@ export class StudioUpload extends MsElement {
     const rights = can('rights.manage');
     return html`
       <div class="form">
-        <label class="field">Title in English<input type="text" maxlength="200" .value=${j.title} @input=${(e: Event) => set({ title: val(e) })} /></label>
-        <label class="field">Title in Sesotho<input type="text" lang="st" maxlength="200" .value=${j.titleSt} @input=${(e: Event) => set({ titleSt: val(e) })} /></label>
-        <label class="field">Category<select @change=${(e: Event) => set({ category: val(e) })}>${(isVideo(j.file) ? VIDEO : AUDIO).map((c) => html`<option value=${c} ?selected=${c === j.category}>${categoryName(c).en}</option>`)}</select></label>
-        <label class="field">Made by<select @change=${(e: Event) => set({ source: val(e) })}>${SOURCES.map((s) => html`<option value=${s.id} ?selected=${s.id === j.source}>${s.name}</option>`)}</select></label>
+        <label class="field">${s('Title in English')}<input type="text" maxlength="200" .value=${j.title} @input=${(e: Event) => set({ title: val(e) })} /></label>
+        <label class="field">${s('Title in Sesotho')}<input type="text" lang="st" maxlength="200" .value=${j.titleSt} @input=${(e: Event) => set({ titleSt: val(e) })} /></label>
+        <label class="field">${s('Category')}<select @change=${(e: Event) => set({ category: val(e) })}>${(isVideo(j.file) ? VIDEO : AUDIO).map((c) => html`<option value=${c} ?selected=${c === j.category}>${this.t(categoryName(c))}</option>`)}</select></label>
+        <label class="field">${s('Made by')}<select @change=${(e: Event) => set({ source: val(e) })}>${SOURCES.map((x) => html`<option value=${x.id} ?selected=${x.id === j.source}>${x.name}</option>`)}</select></label>
       </div>
-      <label class="field">What is it about?<textarea rows="2" maxlength="400" .value=${j.summary} @input=${(e: Event) => set({ summary: val(e) })}></textarea></label>
+      <label class="field">${s('What is it about?')}<textarea rows="2" maxlength="400" .value=${j.summary} @input=${(e: Event) => set({ summary: val(e) })}></textarea></label>
       <div class="form">
-        <fieldset ?disabled=${!rights}><legend>Where can people play it?</legend>
-          ${([['world', 'Everywhere'], ['lesotho', 'Lesotho only'], ['pick', 'Chosen places']] as const).map(([v, n]) => html`<label class="check"><input type="radio" name="scope-${j.id}" .checked=${j.scope === v} @change=${() => set({ scope: v })} />${n}</label>`)}
-          ${j.scope === 'pick' ? html`<div class="places">${[...DISTRICTS, ...COUNTRIES.filter((c) => c.code !== 'XX')].map((p) => html`<label class="check"><input type="checkbox" .checked=${j.places.includes(p.code)} @change=${(e: Event) => set({ places: checked(e) ? [...j.places, p.code] : j.places.filter((x) => x !== p.code) })} />${p.name.en}</label>`)}</div>` : nothing}
-          ${rights ? nothing : html`<p class="muted small">A rights manager sets this for your role.</p>`}</fieldset>
-        <fieldset><legend>Rights and labels</legend>
-          <label class="check"><input type="checkbox" .checked=${j.exclusive} ?disabled=${!rights} @change=${(e: Event) => set({ exclusive: checked(e), sound: checked(e) || j.sound })} />Only on Motsamai</label>
-          <label class="check"><input type="checkbox" .checked=${j.sound} @change=${(e: Event) => set({ sound: checked(e) })} />Open with the Motsamai whistle</label>
-          ${isVideo(j.file) ? html`<label class="check"><input type="checkbox" .checked=${j.visual} @change=${(e: Event) => set({ visual: checked(e) })} />Show the on-screen mark</label>` : nothing}
-          <label class="check"><input type="checkbox" .checked=${j.offline} @change=${(e: Event) => set({ offline: checked(e) })} />Allow downloads</label></fieldset>
-        <fieldset><legend>Store it in</legend>${adapters.map((a) => { const why = a.unavailable(); return html`<label class="check"><input type="radio" name="store-${j.id}" ?disabled=${!!why} .checked=${j.adapter === a.id} @change=${() => set({ adapter: a.id })} /><span>${a.name}${why ? html` <span class="muted small">(not connected)</span>` : nothing}</span></label>`; })}</fieldset>
+        <fieldset ?disabled=${!rights}><legend>${s('Where can people play it?')}</legend>
+          ${([['world', 'Everywhere'], ['lesotho', 'Lesotho only'], ['pick', 'Chosen places']] as const).map(([v, n]) => html`<label class="check"><input type="radio" name="scope-${j.id}" .checked=${j.scope === v} @change=${() => set({ scope: v })} />${s(n)}</label>`)}
+          ${j.scope === 'pick' ? html`<div class="places">${[...DISTRICTS, ...COUNTRIES.filter((c) => c.code !== 'XX')].map((p) => html`<label class="check"><input type="checkbox" .checked=${j.places.includes(p.code)} @change=${(e: Event) => set({ places: checked(e) ? [...j.places, p.code] : j.places.filter((x) => x !== p.code) })} />${this.t(p.name)}</label>`)}</div>` : nothing}
+          ${rights ? nothing : html`<p class="muted small">${s('A rights manager sets this for your role.')}</p>`}</fieldset>
+        <fieldset><legend>${s('Rights and labels')}</legend>
+          <label class="check"><input type="checkbox" .checked=${j.exclusive} ?disabled=${!rights} @change=${(e: Event) => set({ exclusive: checked(e), sound: checked(e) || j.sound })} />${s('Only on Motsamai')}</label>
+          <label class="check"><input type="checkbox" .checked=${j.sound} @change=${(e: Event) => set({ sound: checked(e) })} />${s('Open with the Motsamai whistle')}</label>
+          ${isVideo(j.file) ? html`<label class="check"><input type="checkbox" .checked=${j.visual} @change=${(e: Event) => set({ visual: checked(e) })} />${s('Show the on-screen mark')}</label>` : nothing}
+          <label class="check"><input type="checkbox" .checked=${j.offline} @change=${(e: Event) => set({ offline: checked(e) })} />${s('Allow downloads')}</label></fieldset>
+        <fieldset><legend>${s('Store it in')}</legend>${adapters.map((a) => { const why = a.unavailable(); return html`<label class="check"><input type="radio" name="store-${j.id}" ?disabled=${!!why} .checked=${j.adapter === a.id} @change=${() => set({ adapter: a.id })} /><span>${s(a.name)}${why ? html` <span class="muted small">(${s('not connected')})</span>` : nothing}</span></label>`; })}</fieldset>
       </div>`;
   }
 
   render() {
-    if (!can('content.upload')) return html`<ms-notice icon="lock" heading="Your role cannot upload" text="Ask an administrator for the Creator or Editor role."></ms-notice>`;
+    if (!can('content.upload')) return html`<ms-notice icon="lock" heading=${s('Your role cannot upload')} text=${s('Ask an administrator for the Creator or Editor role.')}></ms-notice>`;
     const pick = (attrs: { capture?: string; accept: string; label: string; icon: string; solid?: boolean }, id: string) => html`
-      <button class="btn ${attrs.solid ? 'solid' : ''}" @click=${() => this.renderRoot.querySelector<HTMLInputElement>(`#${id}`)!.click()}><ms-icon name=${attrs.icon}></ms-icon>${attrs.label}</button>
+      <button class="btn ${attrs.solid ? 'solid' : ''}" @click=${() => this.renderRoot.querySelector<HTMLInputElement>(`#${id}`)!.click()}><ms-icon name=${attrs.icon}></ms-icon>${s(attrs.label)}</button>
       <input id=${id} type="file" hidden ?multiple=${!attrs.capture} accept=${attrs.accept} capture=${attrs.capture ?? nothing} @change=${(e: Event) => { const i = e.target as HTMLInputElement; void this.add(i.files); i.value = ''; }} />`;
     return html`
       <div class="drop ${this.over ? 'over' : ''}" @dragover=${(e: DragEvent) => { e.preventDefault(); this.over = true; }} @dragleave=${() => (this.over = false)}
         @drop=${(e: DragEvent) => { e.preventDefault(); this.over = false; void this.add(e.dataTransfer?.files ?? null); }}>
-        <ms-icon name="upload"></ms-icon><h2>Bring in audio or video</h2><p class="muted">Drop files here, choose them, or record straight from your phone.</p>
+        <ms-icon name="upload"></ms-icon><h2>${s('Bring in audio or video')}</h2><p class="muted">${s('Drop files here, choose them, or record straight from your phone.')}</p>
         <div class="row" style="justify-content:center">${pick({ accept: 'audio/*,video/*', label: 'Choose files', icon: 'folder', solid: true }, 'f-any')}${pick({ accept: 'video/*', capture: 'environment', label: 'Record video', icon: 'camera' }, 'f-cam')}${pick({ accept: 'audio/*', capture: 'user', label: 'Record sound', icon: 'mic' }, 'f-mic')}</div></div>
       ${this.jobs.map((j) => html`<section class="panel job" aria-label=${j.title}>
         <header><div><h3>${j.title || j.file.name}</h3><p class="muted small num">${j.file.name} · ${bytes(j.file.size)}${j.duration ? ` · ${Math.max(1, Math.round(j.duration / 60))} min` : ''}</p></div>
-          <button class="btn icon sm" aria-label="Remove ${j.title}" @click=${() => this.drop(j)}><ms-icon name="close"></ms-icon></button></header>
+          <button class="btn icon sm" aria-label="${s('Remove')} ${j.title}" @click=${() => this.drop(j)}><ms-icon name="close"></ms-icon></button></header>
         ${j.stage === 'details' || j.stage === 'failed' || j.stage === 'paused' ? this.form(j) : nothing}
-        ${j.stage === 'checking' || j.stage === 'sending' ? html`<div role="status"><p style="margin-bottom:8px">${j.stage === 'checking' ? 'Taking a fingerprint' : 'Sending'} · <span class="num">${Math.round(j.progress * 100)}%</span></p><progress max="1" .value=${j.progress}></progress></div><div><button class="btn sm" @click=${() => j.abort?.abort()}>Pause</button></div>` : nothing}
-        ${j.error ? html`<p class="err" role="alert">${j.error}</p>` : nothing}
-        ${j.stage === 'done' ? html`<div class="row"><span class="tag"><ms-icon name="check"></ms-icon>Draft saved</span><span class="muted small num">Fingerprint ${j.integrity?.root.slice(0, 16)}…</span><a class="btn sm" href="/studio/library">Open Library</a></div>`
-          : j.stage === 'checking' || j.stage === 'sending' ? nothing : html`<div><button class="btn solid" @click=${() => this.send(j)}>${j.stage === 'details' ? 'Upload' : j.stage === 'paused' ? 'Continue' : 'Try again'}</button></div>`}
+        ${j.stage === 'checking' || j.stage === 'sending' ? html`<div role="status"><p style="margin-bottom:8px">${j.stage === 'checking' ? s('Taking a fingerprint') : s('Sending')} · <span class="num">${Math.round(j.progress * 100)}%</span></p><progress max="1" .value=${j.progress}></progress></div><div><button class="btn sm" @click=${() => j.abort?.abort()}>${s('Pause')}</button></div>` : nothing}
+        ${j.error ? html`<p class="err" role="alert">${s(j.error)}</p>` : nothing}
+        ${j.stage === 'done' ? html`<div class="row"><span class="tag"><ms-icon name="check"></ms-icon>${s('Draft saved')}</span><span class="muted small num">${s('Fingerprint')} ${j.integrity?.root.slice(0, 16)}…</span><a class="btn sm" href="/studio/library">${s('Open Library')}</a></div>`
+          : j.stage === 'checking' || j.stage === 'sending' ? nothing : html`<div><button class="btn solid" @click=${() => this.send(j)}>${s(j.stage === 'details' ? 'Upload' : j.stage === 'paused' ? 'Continue' : 'Try again')}</button></div>`}
       </section>`)}`;
   }
 }

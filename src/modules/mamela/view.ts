@@ -1,6 +1,7 @@
 import { html, css } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { MsElement, every, base, categoryName, minutes } from '../../ui';
+import '../../ui/ms-rest';
 import { content } from '../../platform/content/repository';
 import { continuing, isFollowing, library, toggleFollow } from '../../platform/library';
 import { hhmm, maseruMinutes, onNow, scheduleFor } from '../../platform/schedule';
@@ -125,7 +126,7 @@ export class MamelaView extends MsElement {
     return html`<div class="page"><ms-gate .item=${i}><div class="ep"><ms-art seed=${i.series ?? i.id} .src=${i.image ?? ''}></ms-art><div>
       <p class="muted">${i.series ? `${i.series} · ${this.t('Episode', 'Karolo')} ${i.episode} · ` : ''}${i.source.name}</p>
       <h1>${this.t(i.title)}</h1><p class="lead">${this.t(i.summary)}</p>${this.bars(on)}
-      <div class="row"><button class="btn solid" @click=${() => this.play(i)}><ms-icon name=${on ? 'pause' : 'play'} fill></ms-icon>${on ? this.t('Pause', 'Emisa') : this.t('Listen', 'Mamela')}${i.duration ? ` · ${minutes(i.duration)}` : ''}</button></div>
+      <div class="row"><button class="btn solid" @click=${() => this.play(i)}><ms-icon name=${on ? 'pause' : 'play'} fill></ms-icon>${on ? this.t('Pause', 'Emisa') : this.t('Listen', 'Mamela')}${i.duration ? ` · ${minutes(i.duration)}` : ''}</button><ms-rest label></ms-rest></div>
       <ms-actions .item=${i}></ms-actions><ms-provenance .item=${i}></ms-provenance></div></div></ms-gate>
       <ms-rail look="square" heading=${this.t('Listen next', 'Mamela e latelang')} .items=${near}></ms-rail></div>`;
   }
@@ -135,7 +136,7 @@ export class MamelaView extends MsElement {
   }
 
   private missing() {
-    return html`<div class="page"><ms-notice icon="listen" heading=${this.t('That recording is not here', 'Khatiso eo ha e eo')}><a class="btn" href="/mamela">${this.t('Back to Mamela', 'Khutlela ho Mamela')}</a></ms-notice></div>`;
+    return html`<div class="page"><ms-notice icon="listen" heading=${this.t('That recording is not here', 'Khatiso eo ha e eo')}><a class="btn" href="/mamela">${this.t('Back to Listen', 'Khutlela ho Mamela')}</a></ms-notice></div>`;
   }
 
   private mine() {

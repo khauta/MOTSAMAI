@@ -11,12 +11,12 @@ const manifest: ModuleManifest = {
   nav: 'hidden',
   element: 'studio-view',
   tabs: [
-    { path: '', label: { en: "Overview" } },
-    { path: '/upload', label: { en: "Upload" } },
-    { path: '/library', label: { en: "Library" } },
-    { path: '/partners', label: { en: "Radio partners" } },
-    { path: '/people', label: { en: "People and roles" } },
-    { path: '/storage', label: { en: "Storage" } },
+    { path: '', label: { en: "Overview", st: "Kakaretso" } },
+    { path: '/upload', label: { en: "Upload", st: "Kenya" } },
+    { path: '/library', label: { en: "Library", st: "Polokelo ea litaba" } },
+    { path: '/partners', label: { en: "Radio partners", st: "Liteishene" } },
+    { path: '/people', label: { en: "People and roles", st: "Batho le mesebetsi" } },
+    { path: '/storage', label: { en: "Storage", st: "Sebaka sa polokelo" } },
   ],
   load: () => import('./view'),
 };

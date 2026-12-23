@@ -3,7 +3,7 @@ import type { ModuleManifest } from '../../platform/modules';
 const manifest: ModuleManifest = {
   id: 'lijo',
   path: '/lijo',
-  name: { en: "Lijo" },
+  name: { en: "Food", st: "Lijo" },
   tagline: { en: "Food worth sitting down for", st: "Lijo tse lokelang ho luleloa" },
   icon: 'food',
   accent: '#f08a5d',

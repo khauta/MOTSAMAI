@@ -3,7 +3,7 @@ import type { ModuleManifest } from '../../platform/modules';
 const manifest: ModuleManifest = {
   id: 'litaba',
   path: '/litaba',
-  name: { en: "Litaba" },
+  name: { en: "News", st: "Litaba" },
   tagline: { en: "News, explained calmly", st: "Litaba, li hlalositsoe ka khutso" },
   icon: 'news',
   accent: '#e2574c',

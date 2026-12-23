@@ -3,7 +3,7 @@ import type { ModuleManifest } from '../../platform/modules';
 const manifest: ModuleManifest = {
   id: 'lipapali',
   path: '/lipapali',
-  name: { en: "Lipapali" },
+  name: { en: "Sport", st: "Lipapali" },
   tagline: { en: "Sport, from the village pitch to the big stadium", st: "Lipapali, ho tloha lebaleng la motse" },
   icon: 'sport',
   accent: '#e3b23c',

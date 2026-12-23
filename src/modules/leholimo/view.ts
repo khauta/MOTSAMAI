@@ -1,6 +1,6 @@
 import { html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { MsElement, base } from '../../ui';
+import { MsElement, base, weekday } from '../../ui';
 import { DISTRICTS, region } from '../../platform/region';
 import { router, type Route } from '../../platform/router';
 import { forecast, SKY } from './data';
@@ -32,9 +32,7 @@ export class LeholimoView extends MsElement {
     const place = DISTRICTS.find((d) => d.code === asked) ?? DISTRICTS[0];
     const days = forecast(place.code);
     const d = days[0];
-    const name = (date: Date, i: number) => (i === 0 ? this.t('Today', 'Kajeno') : this.locale === 'st'
-      ? ['Sontaha', 'Mantaha', 'Labobeli', 'Laboraro', 'Labone', 'Labohlano', 'Moqebelo'][date.getDay()]
-      : date.toLocaleDateString('en-GB', { weekday: 'long' }));
+    const name = (date: Date, i: number) => (i === 0 ? this.t('Today', 'Kajeno') : weekday(date, this.locale));
     return html`<div class="page">
       <section class="now"><ms-art seed=${place.code} variant="maluti"></ms-art>
         <div><h1>${this.t(place.name)}</h1><p class="deg num">${d.max}°</p><p>${this.t(SKY[d.sky].name)}, ${this.t('low of', 'bonyane')} ${d.min}°</p></div>

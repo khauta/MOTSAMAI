@@ -4,7 +4,7 @@ import { categoryName } from '../../ui/format';
 const manifest: ModuleManifest = {
   id: 'khoebo',
   path: '/khoebo',
-  name: { en: "Khoebo" },
+  name: { en: "Business", st: "Khoebo" },
   tagline: { en: "Work, money and enterprise", st: "Mosebetsi, chelete le khoebo" },
   icon: 'business',
   accent: '#d6a24a',

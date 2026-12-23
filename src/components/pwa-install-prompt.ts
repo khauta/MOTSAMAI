@@ -1,10 +1,11 @@
-import { LitElement, html, css } from 'lit';
+import { html, css } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { MsElement } from '../ui/base';
 import { X, Download } from 'lucide/dist/esm/lucide/src/lucide';
 import { renderIcon } from '../utils/lucide-icon';
 
 @customElement('pwa-install-prompt')
-export class PwaInstallPrompt extends LitElement {
+export class PwaInstallPrompt extends MsElement {
     @state() private showPrompt = false;
     private deferredPrompt: any = null;
     private installDelay = 3 * 60 * 1000; // 3 minutes in milliseconds
@@ -171,7 +172,7 @@ export class PwaInstallPrompt extends LitElement {
     private async _installApp() {
         if (!this.deferredPrompt) {
             // Fallback if event isn't available but user clicks somehow
-            alert("To install, use your browser's 'Add to Home Screen' option.");
+            alert(this.t('To install, use your browser’s “Add to Home Screen” option.', 'Ho kenya, sebelisa khetho ea “Add to Home Screen” sebatling sa hau.'));
             return;
         }
 
@@ -194,23 +195,23 @@ export class PwaInstallPrompt extends LitElement {
                     <div class="header">
                         <h3>
                             ${renderIcon(Download, 'w-6 h-6')}
-                            Install Sounds Radio
+                            ${this.t('Install Motsamai', 'Kenya Motsamai mohaleng')}
                         </h3>
-                        <button class="close-btn" @click=${this._dismiss} aria-label="Close">
+                        <button class="close-btn" @click=${this._dismiss} aria-label=${this.t('Close', 'Koala')}>
                             ${renderIcon(X, 'w-6 h-6')}
                         </button>
                     </div>
                     
                     <p>
-                        Get the full app experience! Install Sounds Radio on your home screen for quick access, full-screen playback, and offline capabilities.
+                        ${this.t('Put Motsamai on your home screen. It opens faster, fills the screen and plays your downloads offline.', 'Beha Motsamai skrineng sa mohala oa hau. E buleha kapele, e tlala skrine, ’me e bapala tseo u li jarolotseng ntle le marang-rang.')}
                     </p>
 
                     <div class="actions">
                         <button class="btn-dismiss" @click=${this._dismiss}>
-                            Not Now
+                            ${this.t('Not now', 'Eseng hona joale')}
                         </button>
                         <button class="btn-install" @click=${this._installApp}>
-                            Install App
+                            ${this.t('Install', 'Kenya')}
                         </button>
                     </div>
                 </div>

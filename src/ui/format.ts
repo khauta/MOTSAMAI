@@ -17,8 +17,17 @@ export const ago = (at: number, lang: 'en' | 'st') => {
   if (h < 24) return st ? `lihora tse ${h} tse fetileng` : `${h} hr ago`;
   const d = Math.round(h / 24);
   if (d < 7) return st ? `matsatsi a ${d} a fetileng` : `${d} day${d > 1 ? 's' : ''} ago`;
+  if (st) { const x = new Date(at); return `${x.getDate()} ${MONTHS[x.getMonth()]} ${x.getFullYear()}`; }
   return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(at);
 };
+
+const DAYS = ['Sontaha', 'Mantaha', 'Labobeli', 'Laboraro', 'Labone', 'Labohlano', 'Moqebelo'];
+const MONTHS = ['Pherekhong', 'Hlakola', 'Hlakubele', '’Mesa', 'Motšeanong', 'Phupjane', 'Phupu', 'Phato', 'Loetse', 'Mphalane', 'Pulungoana', 'Tšitoe'];
+
+/** Browsers carry no Sesotho calendar names, so they live here. */
+export const weekday = (d: Date, lang: 'en' | 'st') => (lang === 'st' ? DAYS[d.getDay()] : d.toLocaleDateString('en-GB', { weekday: 'long' }));
+export const longDate = (d: Date, lang: 'en' | 'st') =>
+  lang === 'st' ? `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}` : d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
 export const bytes = (n: number) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1)} MB` : `${(n / 1e9).toFixed(2)} GB`);
 

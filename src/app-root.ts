@@ -17,6 +17,10 @@ import './components/sticky-player';
 import './components/search-overlay';
 import './components/resume-prompt';
 import './components/pwa-install-prompt';
+import './components/journey-card';
+import { startJourney } from './platform/journey';
+
+startJourney();
 
 /** Composition root: picks the module for the URL and hosts what is shared by all of them. */
 @customElement('app-root')
@@ -65,6 +69,11 @@ export class AppRoot extends MsElement {
     return m;
   }
 
+  protected updated() {
+    const m = this.module;
+    if (m) document.title = m.id === 'home' ? 'Motsamai' : `${this.t(m.name)} · Motsamai`;
+  }
+
   private async open() {
     const m = this.module;
     if (prefs.value.kids && m && !router.route.path.startsWith(m.path)) {
@@ -74,7 +83,6 @@ export class AppRoot extends MsElement {
     this.failed = '';
     this.requestUpdate();
     if (!m) return;
-    document.title = m.id === 'home' ? 'Motsamai' : `${this.t(m.name)} · Motsamai`;
     try {
       await m.load();
       this.ready = m.id;
@@ -147,6 +155,7 @@ export class AppRoot extends MsElement {
         @resume=${this.onResume} @dismiss=${() => { this.resume = null; void clearPlaybackState(); }}></resume-prompt>` : nothing}
       <search-overlay></search-overlay>
       <pwa-install-prompt></pwa-install-prompt>
+      ${prefs.value.kids ? nothing : html`<journey-card></journey-card>`}
       <div aria-live="polite" style="position:fixed;z-index:1100;left:50%;transform:translateX(-50%);bottom:calc(var(--player-h) + 84px);width:max-content;max-width:min(92vw,460px)">
         ${this.note ? html`<p style="margin:0;padding:13px 18px;border-radius:var(--radius-lg);background:var(--on-surface);color:var(--surface-color);font-weight:600;font-size:15px;box-shadow:var(--shadow-xl);display:flex;gap:10px;align-items:center">
           <ms-icon name=${this.note.type === 'error' ? 'alert' : this.note.type === 'success' ? 'check' : 'radio'}></ms-icon>${this.note.message}</p>` : nothing}

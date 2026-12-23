@@ -1,6 +1,6 @@
 import { html, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { MsElement, base, categoryName } from '../../ui';
+import { MsElement, base, categoryName, longDate } from '../../ui';
 import { content } from '../../platform/content/repository';
 import type { Route } from '../../platform/router';
 import { MATCHES, table, type Match } from './data';
@@ -34,7 +34,7 @@ export class LipapaliView extends MsElement {
     if (n === 0) return this.t('Today', 'Kajeno');
     const d = new Date();
     d.setDate(d.getDate() + n);
-    return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    return longDate(d, this.locale);
   }
 
   private scores() {

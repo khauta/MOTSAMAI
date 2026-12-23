@@ -10,13 +10,18 @@ import { availability } from '../platform/region';
 import { library } from '../platform/library';
 import { sessionCode } from '../platform/integrity';
 import { itemHref } from '../platform/modules';
-import { estimateMb } from '../platform/prefs';
+import { estimateMb, prefs } from '../platform/prefs';
+import { router } from '../platform/router';
+import { rest } from '../platform/queue';
 import { toast } from '../platform/toast';
 import { walker } from './mark';
 import type { ContentItem } from '../platform/types';
 import './ms-art';
 import './ms-icon';
 import './ms-notice';
+
+/** Set when the next programme was chosen by the countdown, so it starts by itself. */
+let rolling = '';
 
 const STREAM = /\.(m3u8|mpd)(\?|$)/;
 
@@ -35,6 +40,8 @@ export class MsStage extends MsElement {
   @state() private s = playbackService.getState();
   @query('.screen') private screen!: HTMLElement;
   private idle = 0;
+  @state() private count = 0;
+  private counter = 0;
 
   static styles = [base, css`
     .screen { position: relative; aspect-ratio: 16 / 9; max-height: 78vh; width: 100%; background: #000; overflow: hidden; border-radius: var(--radius-xl); }
@@ -65,7 +72,7 @@ export class MsStage extends MsElement {
 
   protected onConnect() {
     const key = (e: KeyboardEvent) => this.onKey(e);
-    const end = (e: Event) => { if ((e as CustomEvent).detail.id === this.item.id) this.ended = true; };
+    const end = (e: Event) => { if ((e as CustomEvent).detail.id !== this.item.id) return; this.ended = true; if (prefs.value.autoplay && this.next && !rest.value.until) this.countdown(); };
     window.addEventListener('keydown', key);
     playbackService.addEventListener('ended', end);
     return [
@@ -73,6 +80,7 @@ export class MsStage extends MsElement {
       () => window.removeEventListener('keydown', key),
       () => playbackService.removeEventListener('ended', end),
       () => clearTimeout(this.idle),
+      () => clearInterval(this.counter),
       () => this.release(),
     ];
   }
@@ -95,6 +103,9 @@ export class MsStage extends MsElement {
       if (playbackService.getState().show?.id === old.id) playbackService.stop();
     }
     this.on = this.asking = this.ended = false;
+    this.hold();
+    if (rolling === this.item.id && !this.item.guidance) queueMicrotask(() => this.start());
+    rolling = '';
     // Already playing in the bar: bring the picture back.
     if (playbackService.getState().show?.id === this.item.id && playbackService.getState().isPlaying) queueMicrotask(() => this.start());
   }
@@ -140,6 +151,23 @@ export class MsStage extends MsElement {
     }
   }
 
+  private countdown() {
+    this.hold();
+    this.count = 8;
+    this.counter = window.setInterval(() => {
+      this.count -= 1;
+      if (this.count > 0 || !this.next) return;
+      this.hold();
+      rolling = this.next.id;
+      router.go(itemHref(this.next));
+    }, 1000);
+  }
+
+  private hold() {
+    clearInterval(this.counter);
+    this.count = 0;
+  }
+
   private soundOnly() {
     this.release();
     this.on = false;
@@ -175,8 +203,9 @@ export class MsStage extends MsElement {
     if (this.ended) {
       return html`<div class="shade solid">
         ${this.next ? html`<h2>${this.t('Up next', 'E latelang')}: ${this.t(this.next.title)}</h2>
-          <a class="btn solid" href=${itemHref(this.next)}><ms-icon name="play" fill></ms-icon>${this.t('Watch next', 'Shebella e latelang')}</a>` : nothing}
-        <button class="btn" @click=${() => this.start()}><ms-icon name="back"></ms-icon>${this.t('Watch again', 'Shebella hape')}</button></div>`;
+          <a class="btn solid" href=${itemHref(this.next)}><ms-icon name="play" fill></ms-icon>${this.t('Watch next', 'Shebella e latelang')}${this.count ? ` · ${this.count}` : ''}</a>
+          ${this.count ? html`<button class="btn" @click=${this.hold}>${this.t('Stay here', 'Lula mona')}</button>` : nothing}` : nothing}
+        <button class="btn" @click=${() => { this.hold(); void this.start(); }}><ms-icon name="back"></ms-icon>${this.t('Watch again', 'Shebella hape')}</button></div>`;
     }
     if (this.asking) {
       return html`<div class="shade solid"><h2>${this.t(i.guidance)}</h2><p>${this.t('This programme may not suit everyone in the room.', 'Lenaneo lena le ka ’na la se tšoanele bohle.')}</p>

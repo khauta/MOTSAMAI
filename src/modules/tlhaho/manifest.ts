@@ -4,7 +4,7 @@ import { categoryName } from '../../ui/format';
 const manifest: ModuleManifest = {
   id: 'tlhaho',
   path: '/tlhaho',
-  name: { en: "Tlhaho" },
+  name: { en: "Nature", st: "Tlhaho" },
   tagline: { en: "Nature and the planet", st: "Tlhaho le lefats’e" },
   icon: 'nature',
   accent: '#7fb655',

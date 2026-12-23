@@ -5,7 +5,7 @@ import {
   MapPin, Search, Menu, X, Play, Pause, RotateCcw, RotateCw, Plus, Check, Share2, Download, Lock, ShieldCheck, Settings, User, Library,
   Upload, Radio, Globe, Globe2, Languages, ChevronLeft, ChevronRight, Volume2, VolumeX, Maximize, PictureInPicture2, Clock, Users, HardDrive,
   LayoutDashboard, FileVideo, Trash2, Pencil, Send, Archive, Sun, Cloud, CloudRain, CloudLightning, Snowflake, Wind, FolderOpen, Gauge, BookOpen,
-  Star, Mic, Camera, Shapes, Droplet, ListVideo, CircleAlert,
+  Star, Mic, Camera, Shapes, Droplet, ListVideo, CircleAlert, Moon, Route, Flame,
 } from 'lucide/dist/esm/lucide/src/lucide';
 import { renderIcon } from '../utils/lucide-icon';
 
@@ -18,7 +18,7 @@ const icons = {
   pip: PictureInPicture2, clock: Clock, people: Users, storage: HardDrive, dashboard: LayoutDashboard, file: FileVideo, trash: Trash2,
   edit: Pencil, send: Send, archive: Archive, sun: Sun, cloud: Cloud, rain: CloudRain, storm: CloudLightning, snow: Snowflake, wind: Wind,
   folder: FolderOpen, data: Gauge, book: BookOpen, star: Star, mic: Mic, camera: Camera, shapes: Shapes, drop: Droplet, list: ListVideo,
-  alert: CircleAlert,
+  alert: CircleAlert, moon: Moon, route: Route, fire: Flame,
 };
 export type IconName = keyof typeof icons;
 

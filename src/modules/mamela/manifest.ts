@@ -3,7 +3,7 @@ import type { ModuleManifest } from '../../platform/modules';
 const manifest: ModuleManifest = {
   id: 'mamela',
   path: '/mamela',
-  name: { en: "Mamela" },
+  name: { en: "Listen", st: "Mamela" },
   tagline: { en: "Radio, podcasts and music", st: "Seea-le-moea, lipodcast le mino" },
   icon: 'listen',
   accent: '#c77dff',
@@ -11,7 +11,7 @@ const manifest: ModuleManifest = {
   nav: 'primary',
   element: 'mamela-view',
   tabs: [
-    { path: '', label: { en: "Listen", st: "Mamela" } },
+    { path: '', label: { en: "Featured", st: "Tse khethiloeng" } },
     { path: '/stations', label: { en: "Stations", st: "Liteishene" } },
     { path: '/podcasts', label: { en: "Podcasts", st: "Lipodcast" } },
     { path: '/only-here', label: { en: "Only on Motsamai", st: "Mona feela" } },

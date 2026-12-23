@@ -15,6 +15,7 @@ How the platform is built today, and how to add uploading, content management, I
 | **Tsa-Bana** | `/tsa-bana` | Lessons with quizzes, a game, children's films, children's lock |
 | Maseru | `/maseru` | A page for each district |
 | Lijo, Setso, Maeto, Tlhaho, Khoebo, Bophelo, Boqapi | `/lijo` … | Food, culture, travel, nature, business, health, ideas |
+| **Leeto** | `/leeto` | The visitor's walk through the ten districts and the blanket it weaves |
 | Studio | `/studio` | Upload, library, partners, people and roles, storage |
 | My files | `/device` | The original local player and one-hour sharing |
 
@@ -37,6 +38,21 @@ src/components/ shell, header, player bar, search, and the original components
 | Media | `platform/storage/` | This device | Gateway to Google Drive or Node |
 | Live events | `platform/live.ts` | Scripted preview | `VITE_LIVE_URL`, Server-Sent Events |
 | Identity | `platform/iam.ts` | Role switcher | Signed-in claims |
+
+### Reasons to come back
+
+All of this runs on the device, with no account and no tracking.
+
+| Piece | File | How it works |
+| --- | --- | --- |
+| Leeto | `platform/journey.ts` | Finishing a story, episode, film, lesson, riddle or proverb adds one stripe. Three move the traveller to the next district |
+| Horizon | `ui/ms-horizon.ts` | The Maluti at the current hour in Maseru, with the weather and the traveller |
+| Proverb and riddle | `platform/heritage.ts` | One of each a day. Add to the lists to extend them |
+| Time mix | `modules/home/today.ts` | Fits unfinished items into 5, 25 or 60 minutes |
+| Sleep timer, mix playback | `platform/queue.ts` | Fades the sound, then stops |
+| Home views, stars, text size | `platform/prefs.ts` | Everything, In brief or Simple; starred modules rise to the top |
+
+House rules: no streaks to lose, no invented numbers, autoplay is off until someone turns it on, and nothing is hidden behind progress.
 
 ## 2. The path of an upload
 
@@ -129,6 +145,7 @@ Roles are creator, radio partner, editor, rights manager and administrator, defi
 - [ ] Replace every item marked `placeholder`. The Studio overview shows the count.
 - [ ] Sign agreements with real stations. The four in the preview are invented.
 - [ ] Have a first-language Sesotho editor check the interface and stories.
+- [ ] Have a Mosotho cultural adviser check the proverbs, riddles, blanket wording and district notes.
 - [ ] Have teachers check Tsa-Bana against the current syllabus.
 - [ ] Connect a real weather source and real fixtures.
 - [ ] Put `/studio` behind sign-in.

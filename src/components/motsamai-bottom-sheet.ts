@@ -1,10 +1,11 @@
-import { LitElement, html, css } from 'lit';
+import { html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { MsElement } from '../ui/base';
 import { X } from 'lucide/dist/esm/lucide/src/lucide';
 import { renderIcon } from '../utils/lucide-icon';
 
 @customElement('motsamai-bottom-sheet')
-export class MotsamaiBottomSheet extends LitElement {
+export class MotsamaiBottomSheet extends MsElement {
   @property({ type: Boolean }) isOpen = false;
   @property({ type: String }) sheetTitle = '';
 
@@ -157,7 +158,7 @@ export class MotsamaiBottomSheet extends LitElement {
 
           <header>
             <h2>${this.sheetTitle}</h2>
-            <button @click=${this._close} class="close-btn" aria-label="Close modal">
+            <button @click=${this._close} class="close-btn" aria-label=${this.t('Close', 'Koala')}>
               ${renderIcon(X, 'w-6 h-6')}
             </button>
           </header>

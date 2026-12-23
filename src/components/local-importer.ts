@@ -1,14 +1,16 @@
-import { LitElement, html, css } from 'lit';
+import { html, css } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { MsElement } from '../ui/base';
 import type { FFmpeg } from '@ffmpeg/ffmpeg';
 import { toast } from '../platform/toast';
+import type { LText } from '../platform/types';
 
 @customElement('local-importer')
-export class LocalImporter extends LitElement {
+export class LocalImporter extends MsElement {
   @state() file: File | null = null;
   @state() audioSrc: string = '';
   @state() isTranscoding: boolean = false;
-  @state() status: string = '';
+  @state() status: LText | null = null;
 
   private ffmpeg: FFmpeg | null = null;
 
@@ -68,7 +70,7 @@ export class LocalImporter extends LitElement {
 
         const file = await handle.getFile();
         this.file = file;
-        this.status = `Selected: ${this.file?.name}`;
+        this.status = { en: `Selected: ${this.file?.name}`, st: `E khethiloe: ${this.file?.name}` };
 
         if (this.file?.name.endsWith('.wma')) {
           await this.transcode(this.file, handle);
@@ -84,7 +86,7 @@ export class LocalImporter extends LitElement {
     } catch (e) {
       if ((e as any).name !== 'AbortError') {
         console.error('File selection failed', e);
-        this.status = 'Failed to select file';
+        this.status = { en: 'That file could not be opened', st: 'Faele eo ha ea buleha' };
       }
     }
   }
@@ -93,7 +95,7 @@ export class LocalImporter extends LitElement {
     const input = e.target as HTMLInputElement;
     if (input.files && input.files[0]) {
       this.file = input.files[0];
-      this.status = `Selected: ${this.file.name}`;
+      this.status = { en: `Selected: ${this.file.name}`, st: `E khethiloe: ${this.file.name}` };
 
       if (this.file.name.endsWith('.wma')) {
         await this.transcode(this.file);
@@ -106,10 +108,10 @@ export class LocalImporter extends LitElement {
 
   async transcode(file: File, handle: any | null = null) {
     this.isTranscoding = true;
-    this.status = 'Transcoding WMA to MP3...';
+    this.status = { en: 'Converting WMA to MP3', st: 'Ho fetoloa WMA ho ea ho MP3' };
 
     try {
-      toast('Converting this file. It can take a minute.');
+      toast(this.t('Converting this file. It can take a minute.', 'Faele ena ea fetoloa. E ka nka motsotso.'));
       const ffmpeg = await this.engine();
       await ffmpeg.writeFile('input.wma', new Uint8Array(await file.arrayBuffer()));
       await ffmpeg.exec(['-i', 'input.wma', 'output.mp3']);
@@ -117,7 +119,7 @@ export class LocalImporter extends LitElement {
 
       const blob = new Blob([data as any], { type: 'audio/mp3' });
       this.audioSrc = URL.createObjectURL(blob);
-      this.status = 'Transcoding complete';
+      this.status = { en: 'Ready to play', st: 'E lokile ho bapaloa' };
       // Note: We pass the MP3 blob as 'file' here if we want to store it, but originally it was WMA.
       // Ideally we store the converted MP3 blob as the "file" to resume?
       // Or we can construct a File from the blob.
@@ -125,8 +127,8 @@ export class LocalImporter extends LitElement {
       this._emitFileLoaded(this.audioSrc, file.name, 'audio/mp3', handle, mp3File);
     } catch (e) {
       console.error('Transcoding failed', e);
-      this.status = 'Transcoding failed';
-      toast('That file could not be converted.', 'error');
+      this.status = { en: 'That file could not be converted', st: 'Faele eo ha ea fetoleha' };
+      toast(this.t('That file could not be converted.', 'Faele eo ha ea fetoleha.'), 'error');
     } finally {
       this.isTranscoding = false;
     }
@@ -144,10 +146,10 @@ export class LocalImporter extends LitElement {
     return html`
       <div>
         <input type="file" id="fileInput" accept="audio/*,video/*,.wma" @change=${this.handleFileChange}>
-        <label for="fileInput">Click to select a local file (WMA supported)</label>
+        <label for="fileInput">${this.t('Choose a file from this device (WMA works too)', 'Khetha faele sesebelisoeng sena (le WMA ea sebetsa)')}</label>
       </div>
-      ${this.status ? html`<div class="status">${this.status}</div>` : ''}
-      ${this.isTranscoding ? html`<div>Processing...</div>` : ''}
+      ${this.status ? html`<div class="status">${this.t(this.status)}</div>` : ''}
+      ${this.isTranscoding ? html`<div>${this.t('Working', 'Ho ntse ho sebetsoa')}</div>` : ''}
       ${this.audioSrc ? html`<audio controls src=${this.audioSrc}></audio>` : ''}
     `;
   }

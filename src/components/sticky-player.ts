@@ -5,6 +5,7 @@ import { itemHref } from '../platform/modules';
 import { router } from '../platform/router';
 import { content } from '../platform/content/repository';
 import { onNow } from '../platform/schedule';
+import '../ui/ms-rest';
 import { playbackService } from '../services/playback.service';
 
 const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
@@ -62,6 +63,7 @@ export class StickyPlayer extends MsElement {
             <span class="num small muted wide">${clock(currentTime)} / ${clock(duration)}</span>
             <button class="wide" aria-label=${this.t('Speed', 'Lebelo')} @click=${() => playbackService.setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}>${speed}×</button>
             <button class="wide" aria-label=${this.t('Back 15 seconds', 'Morao metsotsoana e 15')} @click=${() => playbackService.skip(-15)}><ms-icon name="back"></ms-icon></button>`}
+          <ms-rest class="wide" ?live=${!!show.isLive}></ms-rest>
           <button class="play" aria-label=${isPlaying ? this.t('Pause', 'Emisa') : this.t('Play', 'Bapala')} @click=${() => playbackService.togglePlay()}><ms-icon name=${isPlaying ? 'pause' : 'play'} fill></ms-icon></button>
           ${show.isLive ? nothing : html`<button aria-label=${this.t('Forward 15 seconds', 'Pele metsotsoana e 15')} @click=${() => playbackService.skip(15)}><ms-icon name="forward"></ms-icon></button>`}
           <button aria-label=${this.t('Close player', 'Koala')} @click=${() => playbackService.stop()}><ms-icon name="close"></ms-icon></button>

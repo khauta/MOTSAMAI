@@ -13,6 +13,7 @@ const manifest: ModuleManifest = {
   tabs: [
     { path: '', label: { en: "Start", st: "Qala" } },
     { path: '/learn', label: { en: "Learn", st: "Ithute" } },
+    { path: '/lilotho', label: { en: 'Riddles', st: 'Lilotho' } },
     { path: '/play', label: { en: "Play", st: "Bapala" } },
     { path: '/watch', label: { en: "Watch", st: "Shebella" } },
     { path: '/parents', label: { en: "Parents and teachers", st: "Batsoali le matichere" } },

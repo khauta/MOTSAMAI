@@ -4,7 +4,7 @@ import { categoryName } from '../../ui/format';
 const manifest: ModuleManifest = {
   id: 'setso',
   path: '/setso',
-  name: { en: "Setso" },
+  name: { en: "Culture", st: "Setso" },
   tagline: { en: "Culture, art and heritage", st: "Setso, bonono le lefa" },
   icon: 'culture',
   accent: '#d9709b',

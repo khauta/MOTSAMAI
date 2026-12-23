@@ -1,5 +1,6 @@
-import { LitElement, html, css } from 'lit';
+import { html, css } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { MsElement } from '../ui/base';
 import { Play, Pause } from 'lucide/dist/esm/lucide/src/lucide';
 import { renderIcon } from '../utils/lucide-icon';
 import { RadioShow } from '../types';
@@ -10,7 +11,7 @@ import '../ui/ms-art';
 import '../ui/ms-icon';
 
 @customElement('live-player')
-export class LivePlayer extends LitElement {
+export class LivePlayer extends MsElement {
   @property({ type: Object }) show?: RadioShow;
   
   @state() private playback: PlaybackState = playbackService.getState();
@@ -731,7 +732,7 @@ export class LivePlayer extends LitElement {
       this._startCountdown(track.expiresAt);
 
       this.dispatchEvent(new CustomEvent('show-toast', {
-        detail: { message: 'Shared successfully! Copy the link to share.', type: 'success' },
+        detail: { message: this.t('Shared. Copy the link to send it.', 'E arolelanoe. Kopitsa sehokelo ho se romela.'), type: 'success' },
         bubbles: true,
         composed: true
       }));
@@ -740,7 +741,7 @@ export class LivePlayer extends LitElement {
       console.error('Share upload failed:', err);
       this.uploadError = err.message || 'Failed to upload file.';
       this.dispatchEvent(new CustomEvent('show-toast', {
-        detail: { message: 'Upload failed: ' + this.uploadError, type: 'error' },
+        detail: { message: this.t('Upload failed: ', 'Ha ea kenngoa: ') + this.uploadError, type: 'error' },
         bubbles: true,
         composed: true
       }));
@@ -757,14 +758,14 @@ export class LivePlayer extends LitElement {
 
     navigator.clipboard.writeText(this.generatedLink).then(() => {
       this.dispatchEvent(new CustomEvent('show-toast', {
-        detail: { message: 'Link copied to clipboard!', type: 'success' },
+        detail: { message: this.t('Link copied', 'Sehokelo se kopilitsoe'), type: 'success' },
         bubbles: true,
         composed: true
       }));
     }).catch(err => {
       console.error('Failed to copy link:', err);
       this.dispatchEvent(new CustomEvent('show-toast', {
-        detail: { message: 'Failed to copy link to clipboard.', type: 'error' },
+        detail: { message: this.t('The link could not be copied.', 'Sehokelo ha sea kopitsoa.'), type: 'error' },
         bubbles: true,
         composed: true
       }));
@@ -823,7 +824,7 @@ export class LivePlayer extends LitElement {
               <!-- Controls bar -->
               <div class="overlay-controls-tray">
                 <div class="controls-group">
-                  <button class="overlay-play-btn" @click=${this._togglePlay} aria-label="Play/Pause">
+                  <button class="overlay-play-btn" @click=${this._togglePlay} aria-label=${this.playback.isPlaying ? this.t('Pause', 'Emisa') : this.t('Play', 'Bapala')}>
                     ${this.playback.isPlaying 
                       ? renderIcon(Pause, 'w-6 h-6 fill-current') 
                       : renderIcon(Play, 'w-6 h-6 fill-current translate-x-0.5')
@@ -836,7 +837,7 @@ export class LivePlayer extends LitElement {
                 </div>
 
                 <div class="controls-group">
-                  <button class="overlay-util-btn" @click=${this._fullscreen} aria-label="Fullscreen"><ms-icon name="full"></ms-icon></button>
+                  <button class="overlay-util-btn" @click=${this._fullscreen} aria-label=${this.t('Full screen', 'Skrine se felletseng')}><ms-icon name="full"></ms-icon></button>
                 </div>
               </div>
 
@@ -849,9 +850,9 @@ export class LivePlayer extends LitElement {
               <div>
                 <h1 class="panel-title">${this.show.title}</h1>
                 ${this.show.isLocal ? html`
-                  <p class="panel-subtitle">Local Media • Ready to Share Online</p>
+                  <p class="panel-subtitle">${this.t('From this device. Ready to share.', 'Ho tsoa sesebelisoeng sena. E ka arolelanoa.')}</p>
                 ` : this.show.isShared ? html`
-                  <p class="panel-subtitle">Shared Media • Active Cloud Preview</p>
+                  <p class="panel-subtitle">${this.t('Shared with you', 'E arolelanoe le uena')}</p>
                 ` : null}
                 
                 <!-- Shared track expiration banner -->
@@ -859,10 +860,10 @@ export class LivePlayer extends LitElement {
                   <div class="shared-banner">
                     <div style="display: flex; align-items: center; gap: 8px;">
                       <ms-icon name="clock" style="font-size: 18px; color: var(--primary-container);"></ms-icon>
-                      <span class="text-xs font-semibold text-on-surface-variant" style="font-size: 11px; font-weight: 600;">Shared Link Live Preview</span>
+                      <span class="text-xs font-semibold text-on-surface-variant" style="font-size: 11px; font-weight: 600;">${this.t('Shared for one hour', 'E arolelanoe hora e le ’ngoe')}</span>
                     </div>
                     <div class="flex items-center gap-1.5" style="display: flex; align-items: center; background: #291d16; border: 1px solid rgba(255, 122, 0, 0.3); padding: 2px 8px; border-radius: var(--radius-full);">
-                      <span style="font-size: 10px; font-weight: 700; color: var(--primary-container); font-family: var(--font-technical); text-transform: uppercase; tracking-wider: 0.05em;">Expires in: ${this.timeRemaining}</span>
+                      <span style="font-size: 10px; font-weight: 700; color: var(--primary-container); font-family: var(--font-technical); text-transform: uppercase; tracking-wider: 0.05em;">${this.t('Time left', 'Nako e setseng')}: ${this.timeRemaining === 'Expired' ? this.t('Expired', 'E felile') : this.timeRemaining}</span>
                     </div>
                   </div>
                 ` : ''}
@@ -871,7 +872,7 @@ export class LivePlayer extends LitElement {
               <div class="action-badge-deck">
                 <button class="action-badge" @click=${this.show.isLocal ? this._handleShareOnline : this._nativeShare}>
                   <ms-icon name="share"></ms-icon>
-                  <span>${this.show.isLocal ? 'Share Online' : 'Share'}</span>
+                  <span>${this.show.isLocal ? this.t('Share online', 'Arolelana inthaneteng') : this.t('Share', 'Arolelana')}</span>
                 </button>
               </div>
             </div>
@@ -886,13 +887,13 @@ export class LivePlayer extends LitElement {
                       <ms-icon name="upload" style="font-size: 20px;"></ms-icon>
                     </div>
                     <div style="flex-grow: 1;">
-                      <h4 class="font-bold text-xs text-on-surface" style="font-size: 13px; font-weight: 700; margin: 0 0 2px 0;">Share Online (On the fly)</h4>
-                      <p class="text-[11px] text-on-surface-variant" style="font-size: 11px; color: var(--on-surface-variant); margin: 0; line-height: 1.3;">Upload this track online to stream it. Stays online for exactly 1 hour for sharing.</p>
+                      <h4 class="font-bold text-xs text-on-surface" style="font-size: 13px; font-weight: 700; margin: 0 0 2px 0;">${this.t('Share online', 'Arolelana inthaneteng')}</h4>
+                      <p class="text-[11px] text-on-surface-variant" style="font-size: 11px; color: var(--on-surface-variant); margin: 0; line-height: 1.3;">${this.t('Anyone with the link can play this for one hour.', 'Mang kapa mang ea nang le sehokelo a ka e bapala hora e le ’ngoe.')}</p>
                     </div>
                   </div>
                   <button class="share-btn uppercase font-bold tracking-wider" @click=${this._handleShareOnline}>
                     <ms-icon name="share" style="font-size: 14px;"></ms-icon>
-                    Upload & Generate Share Link
+                    ${this.t('Upload and make a link', 'Kenya ’me u etse sehokelo')}
                   </button>
                 ` : ''}
 
@@ -902,7 +903,7 @@ export class LivePlayer extends LitElement {
                     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
                       <span style="font-weight: 700; color: var(--on-surface); display: flex; align-items: center; gap: 6px;">
                         <ms-icon name="forward" style="color: var(--primary-container); font-size: 16px;"></ms-icon>
-                        Uploading...
+                        ${this.t('Uploading', 'Ea kenngoa')}
                       </span>
                       <span style="font-family: var(--font-technical); color: var(--primary-container); font-weight: 700;">${this.uploadProgress}%</span>
                     </div>
@@ -917,14 +918,14 @@ export class LivePlayer extends LitElement {
                   <div style="display: flex; flex-direction: column; gap: 12px;">
                     <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #b3f9af;">
                       <ms-icon name="check" style="font-size: 16px;"></ms-icon>
-                      <span style="font-weight: 700;">Shared successfully! Link expires in 1 hour.</span>
+                      <span style="font-weight: 700;">${this.t('Shared. The link works for one hour.', 'E arolelanoe. Sehokelo se sebetsa hora e le ’ngoe.')}</span>
                     </div>
                     <div style="display: flex; gap: 8px;">
                       <input class="link-input font-mono" type="text" readonly .value=${this.generatedLink} @click=${(e: Event) => (e.target as HTMLInputElement).select()}>
-                      <button class="copy-btn" @click=${this._copyLink} aria-label="Copy Link">
+                      <button class="copy-btn" @click=${this._copyLink} aria-label=${this.t('Copy link', 'Kopitsa sehokelo')}>
                         <ms-icon name="file" style="font-size: 16px;"></ms-icon>
                       </button>
-                      <button class="native-share-btn" @click=${this._nativeShare} aria-label="Native Share">
+                      <button class="native-share-btn" @click=${this._nativeShare} aria-label=${this.t('Share', 'Arolelana')}>
                         <ms-icon name="share" style="font-size: 16px;"></ms-icon>
                       </button>
                     </div>
@@ -945,14 +946,14 @@ export class LivePlayer extends LitElement {
               <div class="local-share-box animate-fade-in">
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <ms-icon name="share" style="color: var(--primary-container); font-size: 18px;"></ms-icon>
-                  <span style="font-size: 12px; font-weight: 700; color: var(--on-surface);">This is a shared track</span>
+                  <span style="font-size: 12px; font-weight: 700; color: var(--on-surface);">${this.t('This was shared with you', 'Sena se arolelanoe le uena')}</span>
                 </div>
                 <div style="display: flex; gap: 8px; margin-top: 4px;">
                   <input class="link-input font-mono" type="text" readonly .value=${`${window.location.origin}/device?shared=${this.show.shareId}`} @click=${(e: Event) => (e.target as HTMLInputElement).select()}>
-                  <button class="copy-btn" @click=${this._copyLink} aria-label="Copy Link">
+                  <button class="copy-btn" @click=${this._copyLink} aria-label=${this.t('Copy link', 'Kopitsa sehokelo')}>
                     <ms-icon name="file" style="font-size: 16px;"></ms-icon>
                   </button>
-                  <button class="native-share-btn" @click=${this._nativeShare} aria-label="Native Share">
+                  <button class="native-share-btn" @click=${this._nativeShare} aria-label=${this.t('Share', 'Arolelana')}>
                     <ms-icon name="share" style="font-size: 16px;"></ms-icon>
                   </button>
                 </div>

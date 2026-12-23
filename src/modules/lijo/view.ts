@@ -5,6 +5,8 @@ import { content } from '../../platform/content/repository';
 import type { Route } from '../../platform/router';
 import { RECIPES } from './recipes';
 
+const UNITS: Record<string, string> = { tbsp: 'khaba e kholo', tsp: 'khabana', 'to taste': 'ho latela tatso', 'for frying': 'ea ho hadika' };
+
 @customElement('lijo-view')
 export class LijoView extends MsElement {
   @property({ attribute: false }) route!: Route;
@@ -33,7 +35,7 @@ export class LijoView extends MsElement {
       const qty = (n: number) => { const v = (n * this.people) / 4; const w = Math.floor(v); const f = { 0.25: '¼', 0.5: '½', 0.75: '¾' }[Math.round((v - w) * 4) / 4]; return v >= 20 ? String(Math.round(v / 5) * 5) : f ? `${w || ''}${f}` : String(Math.round(v) || 1); };
       return html`<div class="page"><div class="r"><header><ms-art seed=${id}></ms-art><h1>${this.t(i.title)}</h1><p class="lead">${this.t(i.summary)}</p><p class="row"><span class="tag"><ms-icon name="clock"></ms-icon>${this.t(r.time)}</span></p><ms-actions .item=${i}></ms-actions></header>
         <section><h2 class="title">${this.t('You need', 'U hloka')}</h2><div class="for"><button class="btn icon sm" aria-label=${this.t('Fewer people', 'Fokotsa')} ?disabled=${this.people <= 2} @click=${() => (this.people -= 2)}>−</button><span class="num" role="status">${this.t(`For ${this.people}`, `Batho ba ${this.people}`)}</span><button class="btn icon sm" aria-label=${this.t('More people', 'Eketsa')} ?disabled=${this.people >= 20} @click=${() => (this.people += 2)}>+</button></div>
-          <ul class="ing">${r.need.map(([n, unit, what]) => html`<li><span>${this.t(what)}</span><b class="num">${n ? `${qty(n)} ${unit}` : unit}</b></li>`)}</ul></section>
+          <ul class="ing">${r.need.map(([n, unit, what]) => html`<li><span>${this.t(what)}</span><b class="num">${n ? `${qty(n)} ${this.t(unit, UNITS[unit])}` : this.t(unit, UNITS[unit])}</b></li>`)}</ul></section>
         <section><h2 class="title" style="margin-bottom:16px">${this.t('How to make it', 'Mokhoa')}</h2><ol class="do">${r.steps.map((s) => html`<li><p>${this.t(s)}</p></li>`)}</ol></section></div></div>`;
     }
     const all = content.query({ module: 'lijo' });

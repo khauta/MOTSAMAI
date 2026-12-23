@@ -24,7 +24,7 @@ export class AppShell extends MsElement {
   static styles = [base, css`
     :host { min-height: 100vh; background: var(--surface-dim); color: var(--on-surface); }
     .side { display: none; }
-    main { min-height: 70vh; padding-bottom: calc(var(--player-h) + 24px); outline: none; }
+    main { zoom: var(--read, 1); min-height: 70vh; padding-bottom: calc(var(--player-h) + 24px); outline: none; }
     @media (min-width: 1100px) {
       .side { display: flex; flex-direction: column; gap: 4px; position: fixed; z-index: 40; left: 0; width: 88px; top: calc(var(--header-h) + var(--nav-h) + 1px); bottom: var(--player-h); padding: 14px 8px; border-right: 1px solid var(--outline-variant); background: var(--surface-color); overflow-y: auto; }
       .body { padding-left: 88px; }

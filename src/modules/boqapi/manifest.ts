@@ -4,7 +4,7 @@ import { categoryName } from '../../ui/format';
 const manifest: ModuleManifest = {
   id: 'boqapi',
   path: '/boqapi',
-  name: { en: "Boqapi" },
+  name: { en: "Ideas", st: "Boqapi" },
   tagline: { en: "Ideas, technology and what comes next", st: "Mehopolo le theknoloji" },
   icon: 'ideas',
   accent: '#8ea2ff',

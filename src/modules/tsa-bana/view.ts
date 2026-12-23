@@ -8,6 +8,9 @@ import { router, type Route } from '../../platform/router';
 import type { LText } from '../../platform/types';
 import { LESSONS } from './lessons';
 import './litema-pairs';
+import '../../ui/ms-riddle';
+import { LILOTHO } from '../../platform/heritage';
+import { walk } from '../../platform/journey';
 import '../../ui/ms-stage';
 
 const LEVELS: Array<{ id: string; name: LText; ages: LText }> = [
@@ -65,6 +68,7 @@ export class TsaBanaView extends MsElement {
       const right = quiz.filter((x, i) => this.answers[i] === x.answer).length;
       const best = Math.max(right, library.value.quiz[lesson] ?? 0);
       library.patch({ quiz: { ...library.value.quiz, [lesson]: best } });
+      walk({ id: lesson, module: 'tsa-bana', kind: 'lesson' });
     }
   }
 
@@ -133,6 +137,8 @@ export class TsaBanaView extends MsElement {
     switch (kind) {
       case 'learn': return this.learn();
       case 'lesson': return this.lesson(id);
+      case 'lilotho': return html`<div class="page"><section><h1>${this.t('Riddles by the fire', 'Lilotho pel’a mollo')}</h1><p class="lead" style="margin-top:8px">${this.t('Basotho children have traded riddles after dark for generations. Read one aloud and let someone else guess.', 'Bana ba Basotho ba lothana mantsiboea ho tloha khale. Bala se seng ka lentsoe le phahameng, u re e mong a nahane.')}</p></section>
+        <div class="grid" style="--g:1">${LILOTHO.map((_, n) => html`<section style="background:var(--surface-container);border-radius:24px;padding:22px"><ms-riddle .n=${n} from="tsa-bana"></ms-riddle></section>`)}</div></div>`;
       case 'play': return html`<div class="page"><section><h1>${this.t('Litema pairs', 'Lipara tsa Litema')}</h1><p class="lead" style="margin:8px 0 20px">${this.t('Turn two cards. Can you find walls that match?', 'Phetla likarete tse peli. Na u ka fumana marako a tšoanang?')}</p><litema-pairs></litema-pairs></section></div>`;
       case 'watch': {
         const film = films.find((f) => f.id === id) ?? films[0];

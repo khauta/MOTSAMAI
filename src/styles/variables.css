@@ -1,48 +1,84 @@
 :root {
-  --primary-color: #6200ee;
-  --secondary-color: #03dac6;
-  --surface-color: #ffffff;
-  --background-color: #f5f5f5;
-  --error-color: #cf6679;
+  /* Expressive Material System Colors */
+  --surface-color: #1c110a;
+  --surface-dim: #1c110a;
+  --surface-bright: #45362e;
+  --surface-container-lowest: #160c06;
+  --surface-container-low: #251912;
+  --surface-container: #291d16;
+  --surface-container-high: #35271f;
+  --surface-container-highest: #40322a;
   
-  /* Brand Specifics */
-  --brand-orange: #FF5500;
-  --text-dark: #111111;
-  --text-gray: #555555;
-  --border-light: #f3f4f6; /* Equivalent to border-gray-100 */
+  --on-surface: #f6ded2;
+  --on-surface-variant: #e0c0af;
+  --inverse-surface: #f6ded2;
+  --inverse-on-surface: #3b2d26;
   
-  /* Spacing scale */
+  --outline: #a78b7c;
+  --outline-variant: #584235;
+  --surface-tint: #ffb68b;
+  
+  --primary-color: #ffb68b;
+  --on-primary: #522300;
+  --primary-container: #ff7a00; /* Vibrant orange active anchor */
+  --brand-orange: #ff7a00;
+  --on-primary-container: #5c2800;
+  --inverse-primary: #994700;
+  
+  --secondary-color: #bcc7de;
+  --on-secondary: #263143;
+  --secondary-container: #3e495d;
+  --on-secondary-container: #aeb9d0;
+  
+  --tertiary: #95ccff;
+  --on-tertiary: #003352;
+  --tertiary-container: #00a8ff;
+  --on-tertiary-container: #003a5c;
+  
+  --brand-turquoise: #00CED1;
+  --error-color: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+
+  /* Spacing Scale */
+  --spacing-unit: 4px;
   --spacing-xs: 4px;
   --spacing-sm: 8px;
   --spacing-md: 16px;
   --spacing-lg: 24px;
   --spacing-xl: 32px;
+  --panel-gap: 20px;
+  --gutter: 16px;
+  --container-margin-desktop: 24px;
+  --container-margin-mobile: 16px;
   
-  /* Typography */
-  --font-body: Inter, system-ui, sans-serif;
-  --font-size-sm: 12px;
-  --font-size-base: 14px;
-  --font-size-lg: 16px;
-  
-  /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
-  --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
-  --shadow-lg: 0 10px 20px rgba(0,0,0,0.15);
-  
-  /* Border radius */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  /* Tri-Font Typography */
+  --font-display: 'Plus Jakarta Sans', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-technical: 'JetBrains Mono', monospace;
+
+  /* Border Roundedness */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-xxl: 1.5rem;
+  --radius-full: 9999px;
+
+  /* Glassmorphism & Elevation */
+  --blur-md: blur(12px);
+  --overlay-dark: rgba(22, 12, 6, 0.6);
+  --overlay-light: rgba(41, 29, 22, 0.7);
+  --transition-smooth: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: all 0.2s ease-in-out;
 }
 
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
+/* Dark/Midnight Environment by Default */
+@media (prefers-color-scheme: light) {
   :root {
-    --surface-color: #121212;
-    --background-color: #1e1e1e;
-    --text-color: #ffffff;
-    --text-dark: #f9f9f9;
-    --text-gray: #a1a1aa;
-    --border-light: #27272a;
+    /* Motsamai remains dark for visual intensity, but can be customized if needed */
   }
 }
+
+

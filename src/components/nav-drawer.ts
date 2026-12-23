@@ -45,15 +45,8 @@ export class NavDrawer extends LitElement {
     }
 
     @media (min-width: 768px) {
-      .drawer-backdrop {
-        display: none;
-      }
       .drawer-panel {
-        position: relative;
-        transform: translateX(0);
-        width: 100%;
-        box-shadow: none;
-        border-right: 1px solid rgba(0,0,0,0.1);
+        width: 320px;
       }
     }
   `;

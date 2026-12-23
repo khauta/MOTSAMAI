@@ -1,20 +1,51 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# MOTSAMAI (*Mololi oa Motsamai*)
 
-# Run and deploy your AI Studio app
+**MOTSAMAI** (*Mololi oa Motsamai* — Sesotho/English bilingual radio, live broadcast, and podcast streaming PWA) is a mobile-first, offline-capable Progressive Web App built with Lit 3 Web Components, Vite, Video.js, and Cloud Firestore.
 
-This contains everything you need to run your app locally.
+> **Portfolio Status**: Candidate Product (`ka-ho-motsamai`). See [`docs/PRODUCT_BRIEF_AND_EXECUTION_PLAN.md`](docs/PRODUCT_BRIEF_AND_EXECUTION_PLAN.md) for product governance, data classifications, security boundaries, and the UMANG integration gate.
 
-View your app in AI Studio: https://ai.studio/apps/drive/1W-41NBJHMqcPi9lROymEeWFV-Dd_6bgb
+---
 
-## Run Locally
+## Key Capabilities
 
-**Prerequisites:**  Node.js
+- **Bilingual Sesotho & English Experience (`st` / `en`)**: Instant interface localization across live radio, podcasts, schedules, and player controls.
+- **Live Broadcast & Podcast Streaming**: Adaptive streaming playback (`video.js`), persistent mini-player (`sticky-player`), and curated Bento grid catalog (`motsamai-bento-grid`).
+- **Offline-First Media Cache**: Device-local IndexedDB storage (`app-db`) for offline podcast playback, bookmarks, favorites, and listening history, paired with Workbox service worker caching.
+- **Ephemeral Community Track Sharing**: Validated 1-hour expiring media shares (`shared_tracks/{trackId}`) alongside public podcast view counters (`podcasts/{podcastId}`).
 
+---
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Canonical Port & Environment Configuration
+
+To coexist cleanly with the Liparola service suite (where UMANG Core occupies port `3000`), MOTSAMAI's development server binds to `127.0.0.1:5174` by default.
+
+### Prerequisites
+- Node.js 20+ and `npm`
+
+### 1. Configure Environment
+Copy the example environment file and set any required local keys:
+```bash
+cp .env.example .env.local
+```
+
+### 2. Install Dependencies
+```bash
+npm install
+```
+
+### 3. Start Development Server (Port `5174`)
+```bash
+npm run dev
+# Local URL: http://127.0.0.1:5174
+```
+
+### 4. Build Production Bundle
+```bash
+npm run build
+```
+
+---
+
+## Documentation
+
+- [`docs/PRODUCT_BRIEF_AND_EXECUTION_PLAN.md`](docs/PRODUCT_BRIEF_AND_EXECUTION_PLAN.md): Product brief, data classes, Firestore security posture, and portfolio execution plan.

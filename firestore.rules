@@ -1,18 +1,125 @@
-rules_version='2'
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — MOTSAMAI (ka-ho-motsamai)
+// ===============================================================
+//
+// Collection: podcasts/{podcastId}
+//   - views: int (required on write, >= 0, monotonic +1 increment)
+//   - lastViewed: timestamp | int (optional)
+//
+// Collection: shared_tracks/{trackId}
+//   - id: string (required, must match trackId)
+//   - title: string (required, <= 200 chars)
+//   - artist: string (required in standard schema, <= 200 chars)
+//   - url / downloadUrl: string (required, <= 2048 chars)
+//   - type / mediaType: 'audio' | 'video' (required)
+//   - contentType: string (optional in legacy schema, <= 100 chars)
+//   - storagePath: string (optional, <= 500 chars)
+//   - createdAt: int (required, epoch ms)
+//   - expiresAt: int (required, epoch ms, > createdAt, TTL <= 86400000 ms)
+// ===============================================================
 
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions & Domain Validators
+    // ===============================================================
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidPodcastViewPayload() {
+      return hasOnlyAllowedFields(['views', 'lastViewed']) &&
+        'views' in request.resource.data &&
+        request.resource.data.views is int &&
+        request.resource.data.views >= 0 &&
+        (!('lastViewed' in request.resource.data) ||
+          request.resource.data.lastViewed is timestamp ||
+          request.resource.data.lastViewed is int);
+    }
+
+    function isValidPodcastViewCreate() {
+      return isValidPodcastViewPayload() &&
+        request.resource.data.views == 1;
+    }
+
+    function isValidPodcastViewUpdate() {
+      return isValidPodcastViewPayload() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'lastViewed']) &&
+        (!('views' in resource.data)
+          ? request.resource.data.views == 1
+          : request.resource.data.views == resource.data.views + 1);
+    }
+
+    function isValidSharedTrackCommon(trackId) {
+      let data = request.resource.data;
+      return data.id is string &&
+        data.id == trackId &&
+        data.title is string &&
+        data.title.size() > 0 &&
+        data.title.size() <= 200 &&
+        data.createdAt is int &&
+        data.expiresAt is int &&
+        data.expiresAt > data.createdAt &&
+        (data.expiresAt - data.createdAt) <= 86400000 &&
+        (!('storagePath' in data) || (data.storagePath is string && data.storagePath.size() <= 500));
+    }
+
+    function isValidCanonicalSharedTrack(trackId) {
+      let data = request.resource.data;
+      return isValidSharedTrackCommon(trackId) &&
+        hasRequiredFields(['id', 'title', 'artist', 'url', 'type', 'createdAt', 'expiresAt']) &&
+        hasOnlyAllowedFields(['id', 'title', 'artist', 'url', 'type', 'createdAt', 'expiresAt', 'storagePath']) &&
+        data.artist is string &&
+        data.artist.size() <= 200 &&
+        data.url is string &&
+        data.url.size() <= 2048 &&
+        data.type in ['audio', 'video'];
+    }
+
+    function isValidLegacySharedTrack(trackId) {
+      let data = request.resource.data;
+      return isValidSharedTrackCommon(trackId) &&
+        hasRequiredFields(['id', 'title', 'mediaType', 'contentType', 'downloadUrl', 'storagePath', 'createdAt', 'expiresAt']) &&
+        hasOnlyAllowedFields(['id', 'title', 'mediaType', 'contentType', 'downloadUrl', 'storagePath', 'createdAt', 'expiresAt']) &&
+        data.mediaType in ['audio', 'video'] &&
+        data.contentType is string &&
+        data.contentType.size() <= 100 &&
+        data.downloadUrl is string &&
+        data.downloadUrl.size() <= 2048;
+    }
+
+    function isValidSharedTrack(trackId) {
+      return isValidCanonicalSharedTrack(trackId) || isValidLegacySharedTrack(trackId);
+    }
+
+    // ── Public Podcast Catalog & View Counter ─────────────────────────────────
+    match /podcasts/{podcastId} {
+      allow get, list: if true;
+      allow create: if isValidPodcastViewCreate();
+      allow update: if isValidPodcastViewUpdate();
+      allow delete: if false;
+    }
+
+    // ── Temporary Media Drops (Direct Lookup Only) ────────────────────────────
+    match /shared_tracks/{trackId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isValidSharedTrack(trackId);
+      allow update: if false;
+      allow delete: if true;
+    }
+
+    // ── Root Default Deny ─────────────────────────────────────────────────────
     match /{document=**} {
-      // This rule allows anyone with your database reference to view, edit,
-      // and delete all data in your database. It is useful for getting
-      // started, but it is configured to expire after 30 days because it
-      // leaves your app open to attackers. At that time, all client
-      // requests to your database will be denied.
-      //
-      // Make sure to write security rules for your app before that time, or
-      // else all client requests to your database will be denied until you
-      // update your rules.
-      allow read, write: if request.time < timestamp.date(2026, 4, 8);
+      allow read, write: if false;
     }
   }
 }

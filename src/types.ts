@@ -10,4 +10,9 @@ export interface RadioShow {
   audioUrl?: string; // URL for local audio playback
   fileName?: string; // Name of the local file
   mediaType?: 'audio' | 'video';
+  isLocal?: boolean;
+  isShared?: boolean;
+  file?: File;
+  expiresAt?: number;
+  shareId?: string;
 }

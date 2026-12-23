@@ -1,7 +1,10 @@
 import { LitElement, html, css } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
-import { Search, X, History, Radio, MapPin, Type } from 'lucide/dist/esm/lucide/src/lucide';
+import { customElement, state, property } from 'lit/decorators.js';
+import { Search, History, Radio, MapPin, Type } from 'lucide/dist/esm/lucide/src/lucide';
 import { renderIcon } from '../utils/lucide-icon';
+import { localizationService, TranslationDictionary } from '../services/localization.service';
+
+import './motsamai-bottom-sheet';
 
 interface SearchResult {
     id: string;
@@ -17,6 +20,9 @@ export class SearchOverlay extends LitElement {
     @state() private isOpen = false;
     @state() private query = '';
     @state() private results: SearchResult[] = [];
+    @state() private dict: TranslationDictionary = localizationService.getDictionary();
+
+    private _unsubs: Array<() => void> = [];
 
     // Mock live feed data
     private readonly mockLiveFeed = [
@@ -32,39 +38,43 @@ export class SearchOverlay extends LitElement {
         { id: 'route3', title: 'Local Playback', subtitle: 'Play Files from Device', type: 'route', actionType: 'navigate', actionPayload: 'local' }
     ];
 
-    static styles = css`
-        :host {
-            display: block;
-        }
+    connectedCallback() {
+        super.connectedCallback();
+        this._unsubs.push(
+            localizationService.subscribe((_, dict) => {
+                this.dict = dict;
+                this.requestUpdate();
+            })
+        );
+    }
 
-        .overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 2000;
-            background-color: var(--surface-color, #ffffff);
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        this._unsubs.forEach(unsub => unsub());
+    }
+
+    static styles = css`
+        .search-wrapper {
+            padding: var(--spacing-md);
             display: flex;
             flex-direction: column;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.2s ease-in-out;
+            gap: var(--spacing-md);
+            height: 100%;
+            box-sizing: border-box;
         }
 
-        .overlay.open {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .header {
+        .input-bar {
             display: flex;
             align-items: center;
-            padding: var(--spacing-md, 16px);
-            border-bottom: 1px solid var(--border-light, #e5e5e5);
-            gap: var(--spacing-sm, 8px);
-            background-color: var(--surface-color, #ffffff);
+            padding: var(--spacing-sm) var(--spacing-md);
+            background-color: var(--background-color, #f9fafb);
+            border: 1px solid var(--border-light, #e5e5e5);
+            border-radius: var(--radius-full);
+            gap: var(--spacing-sm);
         }
 
         .search-icon-wrapper {
-            color: var(--text-gray, #555555);
+            color: var(--text-gray);
             display: flex;
             align-items: center;
         }
@@ -73,72 +83,55 @@ export class SearchOverlay extends LitElement {
             flex: 1;
             border: none;
             font-size: var(--font-size-base, 16px);
-            padding: var(--spacing-sm, 8px) 0;
+            padding: var(--spacing-xs) 0;
             outline: none;
             background: transparent;
             color: var(--text-dark, #111111);
         }
 
-        input::placeholder {
-            color: var(--text-gray, #9ca3af);
-        }
-
-        .close-btn {
-            background: transparent;
-            border: none;
-            color: var(--text-gray, #555555);
-            padding: 8px;
-            cursor: pointer;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .close-btn:hover {
-            background-color: rgba(0, 0, 0, 0.05);
-        }
-
-        .results {
+        .results-scroll {
             flex: 1;
             overflow-y: auto;
-            padding: var(--spacing-md, 16px);
+            scrollbar-width: none;
+            padding-bottom: 80px;
+        }
+        .results-scroll::-webkit-scrollbar {
+            display: none;
         }
 
         .result-group {
-            margin-bottom: var(--spacing-lg, 24px);
+            margin-bottom: var(--spacing-lg);
         }
 
         .group-title {
-            font-size: var(--font-size-sm, 12px);
+            font-size: 12px;
             font-weight: bold;
-            color: var(--text-gray, #555555);
+            color: var(--text-gray);
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            margin-bottom: var(--spacing-sm, 8px);
-            padding-left: var(--spacing-xs, 4px);
+            margin-bottom: var(--spacing-sm);
         }
 
         .result-item {
             display: flex;
             align-items: center;
-            padding: var(--spacing-md, 16px);
-            background-color: #f9fafb;
-            border-radius: var(--radius-md, 8px);
-            margin-bottom: var(--spacing-sm, 8px);
+            padding: var(--spacing-md);
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--spacing-sm);
             cursor: pointer;
-            transition: background-color 0.2s;
-            border: 1px solid transparent;
+            transition: var(--transition-fast);
         }
 
         .result-item:hover {
-            background-color: #f3f4f6;
-            border-color: var(--border-light, #e5e7eb);
+            background-color: var(--background-color);
+            border-color: var(--brand-orange);
         }
 
         .result-icon {
-            color: var(--brand-orange, #FF5500);
-            margin-right: var(--spacing-md, 16px);
+            color: var(--brand-orange);
+            margin-right: var(--spacing-md);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -153,14 +146,14 @@ export class SearchOverlay extends LitElement {
         }
 
         .result-title {
-            color: var(--text-dark, #111111);
-            font-weight: 500;
-            font-size: var(--font-size-base, 16px);
+            color: var(--text-dark);
+            font-weight: 700;
+            font-size: 15px;
         }
 
         .result-subtitle {
-            color: var(--text-gray, #6b7280);
-            font-size: var(--font-size-sm, 14px);
+            color: var(--text-gray);
+            font-size: 13px;
             margin-top: 2px;
         }
 
@@ -169,10 +162,10 @@ export class SearchOverlay extends LitElement {
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            height: 100%;
-            color: var(--text-gray, #9ca3af);
+            padding: 40px 0;
+            color: var(--text-gray);
             text-align: center;
-            gap: var(--spacing-md, 16px);
+            gap: var(--spacing-md);
         }
     `;
 
@@ -180,11 +173,10 @@ export class SearchOverlay extends LitElement {
         this.isOpen = true;
         this.query = '';
         this.results = [];
-        // Focus the input slightly after open
         setTimeout(() => {
             const input = this.shadowRoot?.querySelector('input');
             if (input) input.focus();
-        }, 100);
+        }, 300);
     }
 
     close() {
@@ -221,7 +213,7 @@ export class SearchOverlay extends LitElement {
             }
         });
 
-        // 3. Local History Search (from localStorage syncing)
+        // 3. Local History Search
         try {
             const lastPlayedRaw = localStorage.getItem('sounds-radio-last-played');
             if (lastPlayedRaw) {
@@ -231,7 +223,7 @@ export class SearchOverlay extends LitElement {
                         id: 'hist1',
                         type: 'history',
                         title: lp.show.title,
-                        subtitle: 'Recently Played Local File',
+                        subtitle: this.dict.recentHistory,
                         actionType: 'play-history'
                     });
                 }
@@ -240,8 +232,7 @@ export class SearchOverlay extends LitElement {
             console.warn('Search: failed to parse local history', e);
         }
 
-        // 4. DOM Context Search (Visible Content string crawling proxy)
-        // Note: Real DOM crawling inside Shadow trees is complex; this simulates highlighting visible text nodes.
+        // 4. DOM Context Search
         const domMatches = this._crawlDocumentForText(q);
         if (domMatches.length > 0) {
             found.push(...domMatches);
@@ -251,12 +242,9 @@ export class SearchOverlay extends LitElement {
     }
 
     private _crawlDocumentForText(query: string): SearchResult[] {
-        // We will just do a rudimentary check for specific keywords indicating DOM zones
-        // A true DOM crawler would walk TreeWalker globally and Pierce shadow DOMs.
         const finds: SearchResult[] = [];
-        const genericTerms = ['live', 'radio', 'schedule', 'player', 'play'];
+        const genericTerms = ['live', 'radio', 'schedule', 'player', 'play', 'phelang', 'lenaneo'];
         
-        // Let's pretend we hit a DOM node if it matches a generic UI label. 
         if (genericTerms.some(term => term.includes(query) || query.includes(term))) {
             finds.push({
                 id: `dom-${Date.now()}`,
@@ -270,7 +258,6 @@ export class SearchOverlay extends LitElement {
     }
 
     private _handleResultClick(result: SearchResult) {
-        // Dispatch the appropriate action based on result type
         if (result.actionType === 'navigate') {
             this.dispatchEvent(new CustomEvent('route-selected', { detail: { action: result.actionPayload } }));
         } else if (result.actionType === 'play-history') {
@@ -295,55 +282,60 @@ export class SearchOverlay extends LitElement {
 
     render() {
         return html`
-            <div class="overlay ${this.isOpen ? 'open' : ''}">
-                <div class="header">
-                    <div class="search-icon-wrapper">
-                        ${renderIcon(Search, 'w-5 h-5')}
+            <motsamai-bottom-sheet
+                .isOpen=${this.isOpen}
+                .sheetTitle=${this.dict.searchPlaceholder.split(',')[0]}
+                @close=${this.close}
+            >
+                <div class="search-wrapper">
+                    <!-- Search Input Bar -->
+                    <div class="input-bar">
+                        <div class="search-icon-wrapper" aria-hidden="true">
+                            ${renderIcon(Search, 'w-5 h-5')}
+                        </div>
+                        <input 
+                            type="text" 
+                            .placeholder=${this.dict.searchPlaceholder}
+                            .value=${this.query}
+                            @input=${this._handleInput}
+                            aria-label="Search field"
+                        />
                     </div>
-                    <input 
-                        type="text" 
-                        placeholder="Search stations, shows, history..." 
-                        .value=${this.query}
-                        @input=${this._handleInput}
-                    />
-                    <button class="close-btn" @click=${this.close} aria-label="Close Search">
-                        ${renderIcon(X, 'w-6 h-6')}
-                    </button>
-                </div>
 
-                <div class="results">
-                    ${this.query && this.results.length === 0 ? html`
-                        <div class="empty-state">
-                            ${renderIcon(Search, 'w-12 h-12')}
-                            <p>No results found for "${this.query}"</p>
-                        </div>
-                    ` : ''}
+                    <!-- Search Results -->
+                    <div class="results-scroll">
+                        ${this.query && this.results.length === 0 ? html`
+                            <div class="empty-state">
+                                ${renderIcon(Search, 'w-10 h-10')}
+                                <p>${this.dict.searchNoResults} "${this.query}"</p>
+                            </div>
+                        ` : ''}
 
-                    ${!this.query ? html`
-                         <div class="empty-state">
-                            ${renderIcon(Search, 'w-12 h-12')}
-                            <p>Start typing to explore content, history, and live feeds.</p>
-                        </div>
-                    ` : ''}
+                        ${!this.query ? html`
+                            <div class="empty-state">
+                                ${renderIcon(Search, 'w-10 h-10')}
+                                <p>${this.dict.searchStart}</p>
+                            </div>
+                        ` : ''}
 
-                    ${this.results.length > 0 ? html`
-                        <div class="result-group">
-                            <div class="group-title">Search Results</div>
-                            ${this.results.map(result => html`
-                                <div class="result-item" @click=${() => this._handleResultClick(result)}>
-                                    <div class="result-icon">
-                                        ${renderIcon(this._getIconForResultType(result.type), 'w-5 h-5')}
+                        ${this.results.length > 0 ? html`
+                            <div class="result-group">
+                                ${this.results.map(result => html`
+                                    <div class="result-item" @click=${() => this._handleResultClick(result)}>
+                                        <div class="result-icon" aria-hidden="true">
+                                            ${renderIcon(this._getIconForResultType(result.type), 'w-5 h-5')}
+                                        </div>
+                                        <div class="result-content">
+                                            <div class="result-title">${result.title}</div>
+                                            ${result.subtitle ? html`<div class="result-subtitle">${result.subtitle}</div>` : ''}
+                                        </div>
                                     </div>
-                                    <div class="result-content">
-                                        <div class="result-title">${result.title}</div>
-                                        ${result.subtitle ? html`<div class="result-subtitle">${result.subtitle}</div>` : ''}
-                                    </div>
-                                </div>
-                            `)}
-                        </div>
-                    ` : ''}
+                                `)}
+                            </div>
+                        ` : ''}
+                    </div>
                 </div>
-            </div>
+            </motsamai-bottom-sheet>
         `;
     }
 }

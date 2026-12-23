@@ -1,6 +1,6 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { Pause, Play } from 'lucide/dist/esm/lucide/src/lucide';
+import { Pause, Play, SkipBack, SkipForward } from 'lucide/dist/esm/lucide/src/lucide';
 import { renderIcon } from '../utils/lucide-icon';
 import { RadioShow } from '../types';
 
@@ -98,6 +98,24 @@ export class StickyPlayer extends LitElement {
     .play-btn:hover {
       background-color: rgba(0,0,0,0.05); /* hover:bg-gray-100 */
     }
+
+    .skip-btn {
+      background: none;
+      border: none;
+      color: var(--text-gray);
+      cursor: pointer;
+      padding: var(--spacing-xs);
+      z-index: 10;
+      transition: color 0.2s;
+    }
+    .skip-btn:hover {
+      color: var(--text-dark);
+    }
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+    }
   `;
 
   private _togglePlay() {
@@ -131,6 +149,16 @@ export class StickyPlayer extends LitElement {
     }));
   }
 
+  private _skipTime(seconds: number, e: Event) {
+    e.stopPropagation();
+    const newTime = Math.max(0, Math.min(this.duration || Infinity, this.currentTime + seconds));
+    this.dispatchEvent(new CustomEvent('seek', {
+      detail: { time: newTime },
+      bubbles: true,
+      composed: true
+    }));
+  }
+
   render() {
     if (!this.show) return html``;
 
@@ -150,9 +178,17 @@ export class StickyPlayer extends LitElement {
             <span class="track-desc">${this.show.description}</span>
           </div>
           <!-- Mini Play/Pause Button -->
-          <button @click=${this._togglePlay} aria-label="Play/Pause" class="play-btn">
-            ${this.isPlaying ? renderIcon(Pause, 'w-4 h-4 fill-current') : renderIcon(Play, 'w-4 h-4 fill-current translate-x-0.5')}
-          </button>
+          <div class="controls-group">
+              <button @click=${(e: Event) => this._skipTime(-15, e)} aria-label="Skip Back 15s" class="skip-btn">
+                ${renderIcon(SkipBack, 'w-5 h-5')}
+              </button>
+              <button @click=${this._togglePlay} aria-label="Play/Pause" class="play-btn">
+                ${this.isPlaying ? renderIcon(Pause, 'w-4 h-4 fill-current') : renderIcon(Play, 'w-4 h-4 fill-current translate-x-0.5')}
+              </button>
+              <button @click=${(e: Event) => this._skipTime(15, e)} aria-label="Skip Forward 15s" class="skip-btn">
+                ${renderIcon(SkipForward, 'w-5 h-5')}
+              </button>
+          </div>
         </div>
       </footer>
     `;
